@@ -32,7 +32,7 @@ export const HERO_METRICS: readonly (Kpi & { source: string })[] = [
 export const ABOUT = {
   paragraphs: [
     'El foco está en proyectos con alcance y una oportunidad de negocio detrás, no solo en una buena métrica de validación. Buena parte de la información útil para decidir ya es pública, pero está repartida entre organismos, formatos y escalas; el valor está en integrarla y ponerla al alcance de quien la necesita.',
-    'Eso exige cubrir el sistema entero: la ETL y el modelo, la API y el frontend, y el servidor de Oracle Cloud donde todo corre con Docker, Nginx y systemd. El trabajo diario se apoya en agentes de IA (Claude Code, Gemini CLI, OpenCode), orquestados con n8n y una pasarela LiteLLM que reparte la carga entre varios proveedores. Los agentes resuelven la parte mecánica. El criterio no se delega: qué se predice, qué variable importa y si un resultado tiene sentido para el negocio.',
+    'Eso exige cubrir el sistema entero: la ETL y el modelo, la API y el frontend, y el servidor de Oracle Cloud donde todo corre con Docker, Nginx y systemd. El trabajo diario pasa por AI Workbench, una infraestructura propia construida para esto: un entorno donde se delegan todo tipo de tareas a agentes de IA (Claude Code, Gemini CLI, OpenCode) y que se ha convertido en el sitio de trabajo. Los agentes resuelven la parte mecánica. El criterio no se delega: qué se predice, qué variable importa y si un resultado tiene sentido para el negocio.',
     'La capa espacial es la especialidad de origen y un nicho con oportunidades todavía abiertas, porque muchas decisiones dependen de dónde pasan las cosas. Una variable espacial bien construida suele aportar más a un modelo que afinar sus hiperparámetros, y es justo donde un agente genérico responde de forma genérica: hace falta conocer el dominio para saber qué pedirle y cuándo no fiarse.',
     'Graduado por la UPM, con el TFG realizado como prácticas en el IGN dentro de la Cátedra IGN y CNIG. Disponible para prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio.',
   ],
@@ -73,7 +73,7 @@ export const DOMAINS: readonly Domain[] = [
   {
     title: 'IA y agentes',
     icon: 'sparkles',
-    text: 'Agentes con LLM que programan, revisan y operan, orquestados con n8n y una pasarela LiteLLM con varios proveedores. Aceleran la parte mecánica; el criterio sigue siendo humano.',
+    text: 'AI Workbench, infraestructura propia para delegar tareas a agentes con LLM que programan, revisan y operan, sobre varios proveedores de modelos. Aceleran la parte mecánica; el criterio sigue siendo humano.',
   },
   {
     title: 'GIS',
