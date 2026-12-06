@@ -17,9 +17,9 @@ export const PROFILE = {
   availability: 'Ingeniero geoespacial · Abierto a prácticas y empleo',
   focus: [] as readonly string[],
   lead:
-    'Soy ingeniero en Tecnologías de la Información Geoespacial por la UPM y estoy cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Me gusta hacer los proyectos enteros: la ETL que junta fuentes que nunca se pensaron para ir juntas, el modelo, la API, la web y el servidor donde corre todo. Dos siguen en producción y se pueden abrir ahora mismo.',
+    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, ahora metido de lleno en el Máster en Analítica de Negocio y Big Data de la Universidad de Alcalá. Construyo sistemas de datos de punta a punta, del dato en bruto al servicio desplegado, y los justifico como se justifica un negocio. Dos siguen en producción y se pueden abrir ahora mismo.',
   description:
-    'Ingeniero en Tecnologías de la Información Geoespacial (UPM), cursando el Máster en Analítica de Negocio y Big Data (UAH). Sistemas de datos completos: ETL, Machine Learning y Deep Learning, API, frontend y despliegue, con experiencia en datos geoespaciales.',
+    'Ingeniero en Tecnologías de la Información Geoespacial (UPM), cursando el Máster en Analítica de Negocio y Big Data (UAH). Sistemas de datos completos con ETL, Machine Learning y Deep Learning, cloud y agentes de IA, con especialidad en datos geoespaciales.',
 } as const;
 
 export const HERO_METRICS: readonly (Kpi & { source: string })[] = [
@@ -31,9 +31,10 @@ export const HERO_METRICS: readonly (Kpi & { source: string })[] = [
 
 export const ABOUT = {
   paragraphs: [
-    'Trabajo con datos de todo tipo, pero donde me muevo con más soltura es en los que llevan coordenadas. La ubicación cambia el precio de un piso, el aire que se respira junto a una estación o el sentido en que circula un coche visto desde un avión. Y casi nunca llega sola: hay que cruzarla con Catastro, con el INE o con una serie meteorológica que otro organismo publicó en otro formato y a otra escala.',
-    'Casi todo lo hago en Python. GeoPandas y PostGIS para preparar los datos, XGBoost si el problema es tabular, LSTM para series temporales y PyTorch para visión y grafos. Me interesa que lo que entreno acabe usándose, así que suelo terminar montando la API con FastAPI, el frontend con React y MapLibre y el despliegue en mi propio servidor de Oracle Cloud, detrás de Nginx.',
-    'Me gradué en Ingeniería en Tecnologías de la Información Geoespacial en la UPM. El TFG lo hice como prácticas en el IGN, dentro de la Cátedra IGN y CNIG: detección automática de vehículos sobre la ortofoto del PNOA. Ahora curso el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá y busco prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio.',
+    'Me interesan los proyectos con alcance, los que tienen detrás una oportunidad de negocio y no solo una buena métrica en validación. GradientEstate nació así. La información para valorar una vivienda existe y es pública, pero está repartida entre Catastro, el INE, el Ayuntamiento y los portales, y solo quien tiene herramientas propias la lee junta. Lo que busco con él es democratizar ese acceso.',
+    'Para llegar ahí cubro el sistema entero: la ETL y el modelo, la API y el frontend, y el servidor de Oracle Cloud donde todo corre con Docker, Nginx y systemd. Trabajo a diario con agentes de IA (Claude Code, Gemini CLI, OpenCode), orquestados con n8n y una pasarela LiteLLM que reparte el trabajo entre varios proveedores. Me quitan de encima la parte mecánica. Lo que no delego es el criterio: qué se predice, qué variable importa y si un resultado tiene sentido para el negocio.',
+    'La capa espacial la guardo con cariño. Es mi formación y un nicho donde todavía veo oportunidades, porque muchas decisiones dependen de dónde pasan las cosas. En lo que he hecho hasta ahora, una variable espacial bien construida ha aportado más a un modelo que afinar sus hiperparámetros, y es justo donde un agente genérico responde de forma genérica: hace falta conocer el dominio para saber qué pedirle y cuándo no fiarse.',
+    'Me gradué en la UPM y el TFG lo hice como prácticas en el IGN, dentro de la Cátedra IGN y CNIG. Busco prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio.',
   ],
   quoteLabel: 'Cómo trabajo',
   quote:
@@ -41,26 +42,38 @@ export const ABOUT = {
   sectors: ['Vivienda', 'Medio ambiente', 'Urbanismo', 'Agricultura', 'Demografía', 'Movilidad'],
 };
 
+/** Cómo justifico un sistema: los cuatro pilares del máster al nivel crítico, aplicados a GradientEstate. */
+export const PILARES = {
+  lead:
+    'En el máster justificamos cada sistema sobre cuatro pilares, negocio, TIC, datos y análisis, y con una escala de madurez. Yo apunto al nivel crítico, el más exigente. Así queda aplicado a GradientEstate.',
+  items: [
+    { title: 'Negocio', icon: 'users', text: 'Para quién existe: particulares que compran o venden sin acceso a una tasación, pequeños inversores que buscan barrio y reformas que salgan rentables, y la administración cuando analiza vivienda por zonas.' },
+    { title: 'TIC', icon: 'server', text: 'Servicio en producción en Oracle Cloud, con FastAPI tras Nginx, React y MapLibre en el cliente y systemd para que se levante solo. Cada predicción tarda menos de 50 ms porque el contexto del edificio ya está calculado.' },
+    { title: 'Datos', icon: 'database', text: 'Más de 10 fuentes públicas cruzadas por edificio, cada una a su escala: Catastro, INE, ruido, NO₂, transporte y precios por barrio. Es la capa que más tiempo consume y la que condiciona todo lo demás.' },
+    { title: 'Análisis', icon: 'chart', text: 'XGBoost con 31 variables, las espaciales construidas a mano (estaciones a menos de 400 m, crecimiento de renta y precio por zona). La pregunta no es solo cuánto acierta, sino qué decisión permite tomar.' },
+  ],
+} as const;
+
 export const DOMAINS: readonly Domain[] = [
   {
     title: 'Datos y ETL',
     icon: 'workflow',
-    text: 'Scripts en Python que descargan, limpian y unen fuentes públicas (Catastro, INE, MITECO, IRS, WMS del IGN) y las dejan listas para modelar en Parquet o PostGIS.',
+    text: 'ETL en Python que descargan, limpian y cruzan fuentes públicas (Catastro, INE, MITECO, IRS, WMS del IGN) y las dejan en Parquet o PostGIS. Aquí se decide la calidad de todo lo que viene después.',
   },
   {
-    title: 'Machine Learning',
-    icon: 'chart',
-    text: 'XGBoost para regresión con muchas variables espaciales derivadas y LSTM para series temporales. Donde más tiempo pongo es en construir y validar las features.',
+    title: 'Machine Learning y Deep Learning',
+    icon: 'brain',
+    text: 'XGBoost para problemas tabulares con muchas variables derivadas, LSTM para series temporales, YOLO OBB y ResNet para visión, y GNN con autoencoders para anomalías en grafos.',
   },
   {
-    title: 'Visión por computador',
-    icon: 'scan',
-    text: 'Detección orientada con YOLO OBB y regresión de ángulos con ResNet sobre ortofoto PNOA. También he usado GNN y autoencoders para detectar anomalías en grafos.',
+    title: 'Sistemas y cloud',
+    icon: 'server',
+    text: 'APIs con FastAPI, frontends en React con MapLibre o Leaflet y despliegue propio en Oracle Cloud con Docker, Nginx, Uvicorn y systemd. Lo que entreno acaba en un servicio que alguien puede abrir.',
   },
   {
-    title: 'Aplicaciones web',
-    icon: 'code',
-    text: 'APIs con FastAPI, frontends en React con MapLibre GL JS o Leaflet y un asistente con LLM servido por SSE. Despliegue en Oracle Cloud con Nginx, Uvicorn y systemd.',
+    title: 'IA y agentes',
+    icon: 'sparkles',
+    text: 'Agentes con LLM que programan, revisan y operan, orquestados con n8n y una pasarela LiteLLM con varios proveedores. Aceleran la parte mecánica; el criterio sigue siendo mío.',
   },
   {
     title: 'GIS',
@@ -70,7 +83,7 @@ export const DOMAINS: readonly Domain[] = [
   {
     title: 'Teledetección',
     icon: 'satellite',
-    text: 'Imagen satelital y ortofoto PNOA: series de NDVI para seguir el estado de cultivos y análisis de cobertura del suelo.',
+    text: 'Imagen satelital y ortofoto PNOA: detección de objetos sobre ortofoto, series de NDVI para seguir cultivos y análisis de cobertura del suelo.',
   },
 ];
 
@@ -122,11 +135,21 @@ export const STACK: readonly StackGroup[] = [
       { name: 'LLM · SSE', icon: 'sparkles' },
     ],
   },
+  {
+    title: 'IA y automatización',
+    code: '05',
+    items: [
+      { name: 'Agentes con LLM', icon: 'sparkles' },
+      { name: 'n8n', icon: 'workflow' },
+      { name: 'LiteLLM', icon: 'layers' },
+      { name: 'Docker', devicon: 'devicon-docker-plain' },
+    ],
+  },
 ];
 
 export const MARQUEE = [
   'ETL', 'GeoPandas', 'XGBoost', 'LSTM', 'YOLO OBB', 'ResNet', 'Graph Neural Networks', 'Autoencoders',
-  'FastAPI', 'React', 'MapLibre', 'PostGIS', 'Oracle Cloud', 'NDVI', 'PNOA', 'Server-Sent Events',
+  'FastAPI', 'React', 'MapLibre', 'PostGIS', 'Oracle Cloud', 'Docker', 'Agentes LLM', 'n8n', 'NDVI', 'PNOA',
 ];
 
 export const TIMELINE: readonly TimelineItem[] = [

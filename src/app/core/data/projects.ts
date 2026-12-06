@@ -9,7 +9,7 @@ export const PROJECTS: readonly Project[] = [
     icon: 'home',
     featured: true,
     summary:
-      'Web para estimar el precio de una vivienda en Madrid. Cruza más de 10 fuentes públicas por edificio, predice con XGBoost en menos de 50 ms, simula reformas con su rentabilidad e incluye un asistente con LLM.',
+      'Inteligencia inmobiliaria abierta para Madrid: cruza más de 10 fuentes públicas por edificio, predice el precio con XGBoost en menos de 50 ms, simula reformas con su rentabilidad e incluye un asistente con LLM.',
     highlights: [
       'Una web para estimar el precio de una vivienda en Madrid. Eliges un edificio en el mapa, metes las características del piso y el modelo devuelve una valoración. También puedes simular una reforma y ver si sale rentable, o preguntar a un asistente con LLM que tiene los datos de ese edificio.',
       'Lo difícil no fue el modelo, fue cruzar las fuentes. Catastro va por edificio, el INE por sección censal, el ruido y la contaminación por zonas del Ayuntamiento y los precios por barrio. Juntar <strong>más de 10 fuentes</strong> a nivel de edificio para sacar <strong>más de 30 variables</strong> me llevó bastante más que entrenar XGBoost. A cambio, como quedan precalculadas, cada predicción tarda menos de 50 ms.',
@@ -31,7 +31,7 @@ export const PROJECTS: readonly Project[] = [
     ],
     context: [
       'El precio de un piso depende mucho de dónde está, pero ninguna fuente pública lo recoge junto a lo que lo explica. Catastro describe el edificio, el INE la renta de la zona, el Ayuntamiento el ruido y la contaminación y los portales inmobiliarios el precio, cada uno a una escala y en un formato distinto.',
-      'Quería juntarlo todo a nivel de edificio, entrenar un modelo con eso y ponerlo detrás de una web que cualquiera pudiera usar: tasar un piso, simular una reforma y consultar a un asistente que conoce el contexto del edificio.',
+      'Lo que busco es democratizar el acceso a esa información: que un particular, un inversor pequeño o un técnico municipal puedan leer juntos datos que hoy solo cruza quien tiene herramientas propias. De ahí la web, donde se tasa un piso, se simula una reforma y se pregunta a un asistente que conoce el contexto del edificio.',
     ],
     approach: [
       { title: 'Recoger y unir los datos', text: 'Geometrías y atributos de Catastro (antigüedad, uso, calidad constructiva), precio por m² por barrio con scraping de portales, renta mediana por sección censal del INE, ruido nocturno y NO₂ del Ayuntamiento y estaciones de Metro y Cercanías.' },
