@@ -14,6 +14,10 @@ uniform float u_react;     // 0 en móvil
 uniform vec3  u_ripple;    // x, y (0..1), edad en s (0 = sin onda)
 uniform float u_ripAmp, u_ripAttack, u_ripDur, u_ripSpeed, u_ripEchoes, u_ripLag, u_ripDecay, u_ripChop, u_ripSwell;
 uniform float u_breathe, u_breathePer;
+// Focos de onda (cuencas), dispuestos en JS al azar con distancia mínima (máx. 8)
+uniform vec4  u_w[8];      // x, y, radio, profundidad
+uniform vec4  u_f[8];      // elongación, ángulo, exponente del perfil, fase 0..1
+uniform float u_n;
 uniform float u_scale, u_bands, u_warp, u_wellR, u_depth, u_tilt, u_flow, u_soft, u_fringe;
 uniform float u_mask, u_maskY, u_grain;
 uniform vec3  u_bg, u_c0, u_c1, u_c2, u_c3, u_c4;
@@ -46,20 +50,27 @@ float hash12(vec2 p) {
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
 }
-float well(vec2 q, vec2 c, float r) { vec2 d = q - c; return exp(-dot(d, d) / (r * r)); }
-
 float heightAt(vec2 p, float t) {
   vec2 q = p / u_scale;
   // Warp de una sola octava y baja frecuencia: deforma los anillos sin romperlos
   q += u_warp * vec2(snoise(q * 0.55 + vec2(t * 0.040, 1.7)), snoise(q * 0.55 + vec2(4.3, -t * 0.035)));
-  float r = u_wellR;
-  vec2 c1 = vec2(-0.30, -0.55) + 0.16 * vec2(sin(t * 0.13), cos(t * 0.11));
-  vec2 c2 = vec2( 0.55,  0.05) + 0.18 * vec2(cos(t * 0.09 + 1.0), sin(t * 0.12));
-  vec2 c3 = vec2(-0.20,  0.95) + 0.20 * vec2(sin(t * 0.07 + 2.0), cos(t * 0.10 + 0.5));
-  // Solo cuencas (hundimientos): así los anillos nacen en el centro y salen hacia fuera, como en el clip
-  float h = -1.00 * well(q, c1, r) - 0.70 * well(q, c2, r * 0.85) - 0.55 * well(q, c3, r * 1.2);
-  float resp = 1.0 + u_breathe * sin(u_clock * 6.2831853 / u_breathePer);   // respiración
-  return h * u_depth * resp + u_tilt * (q.y * 0.8 + q.x * 0.25);
+  float h = 0.0;
+  for (int i = 0; i < 8; i++) {
+    if (float(i) >= u_n) break;
+    vec4 w = u_w[i], f = u_f[i];
+    float ph = f.w * 6.2831853;
+    vec2 c = w.xy + 0.12 * vec2(sin(t * (0.07 + 0.05 * f.w) + ph), cos(t * (0.06 + 0.04 * f.w) + ph * 1.7));
+    vec2 d = q - c;
+    float ca = cos(f.y), sa = sin(f.y);
+    d = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y);
+    d.x /= f.x;                                                     // elipse girada
+    float u = length(d) / (w.z * u_wellR);
+    // Perfil: exponente bajo = cono (anillos juntos al centro), 2 = campana, alto = meseta (anillos en el borde)
+    float g = exp(-pow(u, f.z));
+    float resp = 1.0 + u_breathe * sin(u_clock * 6.2831853 / u_breathePer + ph);   // cada foco respira a su ritmo
+    h -= w.w * g * resp;
+  }
+  return h * u_depth + u_tilt * (q.y * 0.8 + q.x * 0.25);
 }
 
 vec3 ramp(float x) {               // 5 paradas: c0 (fondo de cuenca) … c4 (cresta)
@@ -132,13 +143,15 @@ export interface FondoParams {
   flow: number; speed: number; soft: number; fringe: number;
   mask: number; maskY: number; grain: number;
   react: number; ripAmp: number; ripAttack: number; ripDur: number; ripSpeed: number; ripEchoes: number;
-  ripLag: number; ripDecay: number; ripChop: number; ripSwell: number; breathe: number; breathePer: number; tactilMovil: boolean;
+  ripLag: number; ripDecay: number; ripChop: number; ripSwell: number; breathe: number; breathePer: number;
+  ondasMin: number; ondasMax: number; distMin: number; elong: number; tactilMovil: boolean;
   bg: string; c0: string; c1: string; c2: string; c3: string; c4: string;
 }
 
 export const FONDO_DEFAULTS: FondoParams = {
-  scale: 1.0, bands: 2.4, warp: 0.18, wellR: 0.75, depth: 1.4, tilt: 0.25,
+  scale: 1.0, bands: 2.4, warp: 0.18, wellR: 0.5, depth: 2.1, tilt: 0.08,
   flow: 0.22, speed: 0.25, soft: 1.0, fringe: 0.008, breathe: 0.05, breathePer: 6,
+  ondasMin: 3, ondasMax: 6, distMin: 0.55, elong: 0.9,
   mask: 0.6, maskY: 0.5, grain: 0.01,
   react: 0.35, ripAmp: 0.12, ripAttack: 1.6, ripDur: 4.5, ripSpeed: 0.4, ripEchoes: 2, ripLag: 0.6, ripDecay: 0.55, ripChop: 0.12,
   ripSwell: 0.4, tactilMovil: false,
@@ -154,7 +167,29 @@ function rgb(hex: string): [number, number, number] {
   return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
 }
 
+/** Reparte focos al azar en la pantalla (+ margen) con distancia mínima (muestreo por rechazo). */
+export function disponerOndas(P: FondoParams, aspecto: number): { w: Float32Array; f: Float32Array; n: number } {
+  const w = new Float32Array(32), f = new Float32Array(32);
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const lo = Math.min(P.ondasMin, P.ondasMax), hi = Math.max(P.ondasMin, P.ondasMax);
+  const objetivo = Math.min(8, Math.round(rnd(lo - 0.49, hi + 0.49)));
+  // p se normaliza por el lado corto: medio ancho = aspecto/2 si es apaisado
+  const hx = (Math.max(aspecto, 1) * 0.5 + 0.15) / P.scale, hy = (Math.max(1 / aspecto, 1) * 0.5 + 0.15) / P.scale;
+  const pts: [number, number][] = [];
+  for (let intento = 0; pts.length < objetivo && intento < 400; intento++) {
+    const x = rnd(-hx, hx), y = rnd(-hy, hy);
+    if (pts.every(([a, b]) => Math.hypot(x - a, y - b) >= P.distMin)) pts.push([x, y]);
+  }
+  pts.forEach(([x, y], i) => {
+    w.set([x, y, rnd(0.7, 1.3), rnd(0.55, 1.0)], i * 4);
+    f.set([1 + rnd(0, P.elong), rnd(0, Math.PI), rnd(1.3, 4.0), Math.random()], i * 4);
+  });
+  return { w, f, n: pts.length };
+}
+
 export interface FondoRender {
+  /** Nueva disposición aleatoria de focos (número, posición y forma). */
+  barajar(): void;
   /** Cambia parámetros en caliente (los no dados se mantienen). */
   set(p: Partial<FondoParams>): void;
   /** Onda desde un punto en px de cliente (si el dispositivo lo permite). */
@@ -215,6 +250,12 @@ export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: 
   };
   aplicar();
 
+  const barajar = () => {
+    const d = disponerOndas(P, (canvas.clientWidth || innerWidth) / (canvas.clientHeight || innerHeight));
+    gl.uniform4fv(U('u_w'), d.w); gl.uniform4fv(U('u_f'), d.f); gl.uniform1f(U('u_n'), d.n);
+  };
+  barajar();
+
   const s = { t: Math.random() * 60, clock: 0, mx: 0.5, my: 0.3, tmx: 0.5, tmy: 0.3, react: 0, rip: { x: 0.5, y: 0.5, t0: -1e9 } };
   let raf = 0, last = 0, W = 0, H = 0;
   const pintar = () => {
@@ -269,6 +310,7 @@ export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: 
   if (!op.estatico) raf = requestAnimationFrame(loop);
 
   return {
+    barajar() { barajar(); pintar(); },
     set(p) { P = { ...P, ...p }; aplicar(); },
     ripple(cx, cy) {
       if (tactil && !P.tactilMovil) return;
