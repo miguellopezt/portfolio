@@ -1,26 +1,24 @@
 /* Fondo «seda líquida» (WebGL). Fuente única: Hub (wrapped-topo.ts), laboratorio
    (public/fondo-lab.html vía `npm run fondo-lab` → public/fondo-shader.js) y portfolio (copia).
 
-   Referencia: los fondos de pantalla de Miguel (lava, teal, carmesí, cian, azul): tinta/seda plegada,
-   sin anillos. Técnica: domain warping encadenado (Íñigo Quílez, «warp»): f(p + k·g(p + k·h(p))) con
-   fBm de simplex. El valor se pinta con una rampa de UN tono (casi negro → color → brillo pálido).
-   El campo es muy suave, así que se pinta a media resolución y el navegador lo escala. */
+   Referencia: los fondos de pantalla de Miguel (lava, teal, carmesí, cian, azul): seda plegada de un
+   solo tono. Dos pasadas:
+   1) CAMPO: domain warping encadenado (Íñigo Quílez) con simplex de una octava, a un cuarto de la
+      resolución de pantalla (es muy suave) → textura.
+   2) ESTELAS: bandas a lo largo de las curvas de nivel del campo (mitad estela, mitad hueco) y una
+      DILATACIÓN de radio = grosor mínimo / 2 leyendo la textura: ninguna estela queda más fina que el
+      mínimo y ningún hueco más estrecho que el mínimo sobrevive (las estelas confluyen; sin hilos). */
 
 export const FONDO_VERT = `attribute vec2 a_pos; void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
 
-export const FONDO_FRAG = `precision highp float;
-uniform float u_time;      // deriva (escalada por speed)
-uniform float u_clock;     // segundos reales
-uniform vec2  u_res;
-uniform vec2  u_seed;      // composición distinta en cada visita
-uniform vec2  u_mouse;     // 0..1, origen abajo-izquierda
-uniform float u_react;     // 0 en móvil
-uniform vec3  u_ripple;    // x, y (0..1), edad en s (0 = sin onda)
+/** Pasada 1: campo plegado en [0,1] (R) y «respiro» (G) a baja resolución. */
+export const FONDO_CAMPO = `precision highp float;
+uniform float u_time, u_clock;
+uniform vec2  u_res, u_seed, u_mouse;
+uniform float u_react;
+uniform vec3  u_ripple;
 uniform float u_ripAmp, u_ripAttack, u_ripDur, u_ripSpeed;
-uniform float u_scale, u_warp, u_stretch, u_angle, u_contrast, u_dark, u_light, u_sheen;
-uniform float u_bands, u_wmin, u_edge, u_flow, u_presence, u_detail;
-uniform float u_mask, u_maskY, u_grain;
-uniform vec3  u_bg, u_c0, u_c1, u_c2, u_c3, u_c4;
+uniform float u_scale, u_warp, u_stretch, u_angle, u_detail, u_presence;
 
 // Simplex 2D (Ashima Arts / Stefan Gustavson, MIT)
 vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
@@ -45,46 +43,12 @@ float snoise(vec2 v) {
   g.yz = a0.yz * x12.xz + h.yz * x12.yw;
   return 130.0 * dot(m, g);
 }
-float hash12(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-// fBm de 3 octavas con rotación entre octavas (evita artefactos alineados)
-float fbm(vec2 p) {
-  const mat2 R = mat2(0.8, -0.6, 0.6, 0.8);
-  float s = 0.5 * snoise(p); p = R * p * 2.03;
-  s += 0.25 * snoise(p); p = R * p * 2.01;
-  s += 0.125 * snoise(p);
-  return s / 0.875;
-}
-// Ruido suave: una octava + un poco de la segunda según u_detail (más octavas = picos y grumos)
+// Una octava; la segunda solo si se pide (más octavas = picos y grumos)
 float suave(vec2 p) {
   const mat2 R = mat2(0.8, -0.6, 0.6, 0.8);
-  return mix(snoise(p), 0.7 * snoise(p) + 0.3 * snoise(R * p * 1.9), u_detail);
-}
-vec3 ramp(float x) {               // 5 paradas de un mismo tono: sombra … brillo
-  x = clamp(x, 0.0, 1.0) * 4.0;
-  vec3 c = mix(u_c0, u_c1, clamp(x, 0.0, 1.0));
-  c = mix(c, u_c2, clamp(x - 1.0, 0.0, 1.0));
-  c = mix(c, u_c3, clamp(x - 2.0, 0.0, 1.0));
-  return mix(c, u_c4, clamp(x - 3.0, 0.0, 1.0));
-}
-
-// Campo plegado (domain warping encadenado) en coordenadas de pantalla p
-float campo(vec2 p, float t) {
-  // Orientación y estiramiento: las sedas son vetas alargadas, no manchas redondas
-  float ca = cos(u_angle), sa = sin(u_angle);
-  p = vec2(ca * p.x + sa * p.y, -sa * p.x + ca * p.y);
-  p.x /= u_stretch;
-  vec2 q = p * u_scale + u_seed;
-
-  // Domain warping encadenado
-  vec2 a = vec2(suave(q + t * vec2(0.10, 0.03)),
-                suave(q + vec2(5.2, 1.3) - t * vec2(0.04, 0.09)));
-  vec2 b = vec2(suave(q + u_warp * a + vec2(1.7, 9.2) + t * 0.05),
-                suave(q + u_warp * a + vec2(8.3, 2.8) - t * 0.06));
-  return suave(q + u_warp * b);
+  float n = snoise(p);
+  if (u_detail > 0.001) n = mix(n, 0.7 * n + 0.3 * snoise(R * p * 1.9), u_detail);
+  return n;
 }
 
 void main() {
@@ -108,32 +72,85 @@ void main() {
     p -= dv / (d + 0.05) * u_ripAmp * env * front * 0.15;
   }
 
-  float eps = 2.0 / minRes;                 // 2 px: pendiente local por diferencias finitas
-  float v = campo(p, t), vx = campo(p + vec2(eps, 0.0), t), vy = campo(p + vec2(0.0, eps), t);
-  float grad = length(vec2(vx - v, vy - v)) / eps;
-
-  // Estelas = bandas a lo largo de las curvas de nivel del campo: mitad estela, mitad hueco
-  // (mismo ritmo que los anillos). Ancho real de una banda en pantalla = 0,5 / (N · pendiente).
-  // Donde quedaría por debajo de u_wmin, estela y hueco confluyen (se funden) en vez de afinarse:
-  // así ninguna estela ni ningún hueco baja nunca del mismo grosor mínimo.
-  float ancho = 0.5 / (u_bands * max(grad, 1e-4));
-  float visible = smoothstep(0.75, 1.0, ancho / u_wmin);          // 0 = confluencia
-  float fase = fract(v * u_bands - u_clock * u_flow);
-  float onda = 0.5 + 0.5 * cos(6.2831853 * fase);                 // 1 en el centro de la estela
-  // Antialias: el borde nunca baja de ~1,5 px de transición (a media resolución se notaría el escalón)
-  float aa = 1.5 * 3.14159265 * u_bands * grad / minRes;
-  float e = min(max(u_edge, aa), 0.5);
-  float estela = smoothstep(0.5 - e, 0.5 + e, onda);
-  float x = mix(0.72, estela * mix(0.6, 1.0, onda), visible);     // confluencia: tono medio continuo
-  // Presencia: zonas amplias donde las estelas se apagan hacia el fondo (respiro visual)
+  // Respiro: zonas amplias donde las estelas se apagan (canal G)
   float pres = mix(1.0, smoothstep(-0.35, 0.45, snoise(p * 0.6 + u_seed * 0.1 + t * 0.03)), u_presence);
-  x *= pres;
+
+  // Orientación y estiramiento: vetas alargadas, no manchas redondas
+  float ca = cos(u_angle), sa = sin(u_angle);
+  p = vec2(ca * p.x + sa * p.y, -sa * p.x + ca * p.y);
+  p.x /= u_stretch;
+  vec2 q = p * u_scale + u_seed;
+
+  // Domain warping encadenado
+  vec2 a = vec2(suave(q + t * vec2(0.10, 0.03)), suave(q + vec2(5.2, 1.3) - t * vec2(0.04, 0.09)));
+  vec2 b = vec2(suave(q + u_warp * a + vec2(1.7, 9.2) + t * 0.05), suave(q + u_warp * a + vec2(8.3, 2.8) - t * 0.06));
+  float v = suave(q + u_warp * b);
+
+  gl_FragColor = vec4(clamp(0.5 + 0.5 * v, 0.0, 1.0), pres, 0.0, 1.0);
+}`;
+
+/** Pasada 2: estelas con grosor mínimo (dilatación) y color, a resolución de pantalla reducida. */
+export const FONDO_FRAG = `precision highp float;
+uniform sampler2D u_tex;
+uniform vec2  u_res;
+uniform float u_clock;
+uniform float u_bands, u_wmin, u_edge, u_duty, u_flow;
+uniform float u_dark, u_light, u_sheen, u_mask, u_maskY, u_grain;
+uniform vec3  u_bg, u_c0, u_c1, u_c2, u_c3, u_c4;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+vec3 ramp(float x) {               // 5 paradas de un mismo tono: sombra … brillo
+  x = clamp(x, 0.0, 1.0) * 4.0;
+  vec3 c = mix(u_c0, u_c1, clamp(x, 0.0, 1.0));
+  c = mix(c, u_c2, clamp(x - 1.0, 0.0, 1.0));
+  c = mix(c, u_c3, clamp(x - 2.0, 0.0, 1.0));
+  return mix(c, u_c4, clamp(x - 3.0, 0.0, 1.0));
+}
+// Máscara de estela en un punto (sin sombrear): banda suave (cos de la fase) recortada por u_duty
+float estela(vec2 uv) {
+  float v = texture2D(u_tex, uv).r * 2.0 - 1.0;
+  float fase = fract(v * u_bands - u_clock * u_flow);
+  float onda = 0.5 + 0.5 * cos(6.2831853 * fase);               // 1 en el centro de la estela
+  return smoothstep(u_duty - u_edge, u_duty + u_edge, onda);
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_res;
+  float minRes = min(u_res.x, u_res.y);
+  // Radio de dilatación = grosor mínimo / 2, en píxeles; k pasa píxeles a uv
+  vec2 k = vec2(u_wmin * 0.5 * minRes) / u_res;
+  // Anillo fijo (un giro aleatorio por píxel deja bordes arenosos); el anillo medio va a 45°
+  const mat2 Rj = mat2(1.0, 0.0, 0.0, 1.0);
+
+  // 13 muestras: centro, anillo exterior (8) y anillo medio (4). El MÁXIMO da la forma (dilatación:
+  // grosor mínimo y cierre de huecos estrechos); la MEDIA da el volumen (perfil redondeado, sin vetas).
+  const float D = 0.70710678;
+  float s0 = estela(uv), mx = s0, sm = s0, e;
+  e = estela(uv + k * (Rj * vec2( 1.0,  0.0))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * (Rj * vec2(-1.0,  0.0))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * (Rj * vec2( 0.0,  1.0))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * (Rj * vec2( 0.0, -1.0))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * (Rj * vec2( D,  D))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * (Rj * vec2(-D,  D))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * (Rj * vec2( D, -D))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * (Rj * vec2(-D, -D))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * 0.5 * (Rj * vec2( D,  D))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * 0.5 * (Rj * vec2(-D,  D))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * 0.5 * (Rj * vec2( D, -D))); mx = max(mx, e); sm += e;
+  e = estela(uv + k * 0.5 * (Rj * vec2(-D, -D))); mx = max(mx, e); sm += e;
+  float volumen = sm / 13.0;
+  float x = mx * mix(0.55, 1.0, smoothstep(0.0, 1.0, volumen));
+
+  x = pow(x, u_dark) * texture2D(u_tex, uv).g;                    // curva interior y respiro
   vec3 col = mix(u_bg, ramp(x * u_light), smoothstep(0.0, 0.2, x));
-  col = mix(col, u_c4, u_sheen * estela * onda * visible * pres);
+  col = mix(col, u_c4, u_sheen * smoothstep(0.8, 1.0, x));
 
   // Legibilidad: oscurece por encima de u_maskY
-  float y = gl_FragCoord.y / u_res.y;
-  float vis = mix(1.0 - u_mask, 1.0, smoothstep(u_maskY + 0.25, u_maskY - 0.25, y));
+  float vis = mix(1.0 - u_mask, 1.0, smoothstep(u_maskY + 0.25, u_maskY - 0.25, uv.y));
   col = mix(u_bg, col, vis);
 
   col += (hash12(gl_FragCoord.xy + fract(u_clock)) - 0.5) * u_grain;
@@ -141,8 +158,8 @@ void main() {
 }`;
 
 export interface FondoParams {
-  bands: number; wmin: number; edge: number; flow: number; presence: number; detail: number;
-  scale: number; warp: number; stretch: number; angle: number; contrast: number; dark: number; light: number; sheen: number;
+  bands: number; wmin: number; edge: number; duty: number; flow: number; presence: number; detail: number;
+  scale: number; warp: number; stretch: number; angle: number; dark: number; light: number; sheen: number;
   sat: number; speed: number; mask: number; maskY: number; grain: number;
   react: number; ripAmp: number; ripAttack: number; ripDur: number; ripSpeed: number; tactilMovil: boolean;
   bg: string; c0: string; c1: string; c2: string; c3: string; c4: string;
@@ -163,15 +180,15 @@ export const temaActual = (): string => {
 };
 
 export const FONDO_DEFAULTS: FondoParams = {
-  bands: 1.5, wmin: 0.07, edge: 0.28, flow: 0.03, presence: 0.35, detail: 0.05,
-  scale: 0.3, warp: 0.6, stretch: 1.5, angle: 0.35, contrast: 1.0, dark: 1.2, light: 1.0, sheen: 0.06,
+  bands: 1.0, wmin: 0.1, edge: 0.22, duty: 0.72, flow: 0.03, presence: 0.35, detail: 0,
+  scale: 0.3, warp: 0.6, stretch: 1.5, angle: 0.35, dark: 1.2, light: 1.0, sheen: 0.06,
   sat: 0.55, speed: 0.18, mask: 0.72, maskY: 0.5, grain: 0.012,
   react: 0.6, ripAmp: 0.6, ripAttack: 1.2, ripDur: 3.6, ripSpeed: 0.45, tactilMovil: false,
   ...FONDO_TEMAS['azul'],
 };
 
 /** Clave de localStorage: el laboratorio guarda aquí y el Hub (mismo origen) la lee al arrancar. */
-export const FONDO_LS = 'hub.fondo.seda';
+export const FONDO_LS = 'hub.fondo.seda2';
 
 /** '#rrggbb' → [r, g, b] en 0..1 */
 function rgb(hex: string): [number, number, number] {
@@ -231,8 +248,8 @@ export interface FondoOpciones {
 export const esTactil = () => typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 /**
- * Pinta el fondo en `canvas` (WebGL 1, ~30 fps, a media resolución, pausa con la pestaña oculta).
- * Devuelve null si no hay WebGL.
+ * Pinta el fondo en `canvas` (WebGL 1, dos pasadas, ~30 fps en escritorio y 24 en móvil, pausa con
+ * la pestaña oculta). Devuelve null si no hay WebGL.
  */
 export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: FondoOpciones = {}): FondoRender | null {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power' });
@@ -243,62 +260,102 @@ export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: 
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('shader: ' + gl.getShaderInfoLog(s));
     return s;
   };
-  const prog = gl.createProgram()!;
+  const programa = (frag: string) => {
+    const p = gl.createProgram()!;
+    gl.attachShader(p, compilar(gl.VERTEX_SHADER, FONDO_VERT));
+    gl.attachShader(p, compilar(gl.FRAGMENT_SHADER, frag));
+    gl.bindAttribLocation(p, 0, 'a_pos');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+    return p;
+  };
+  let pCampo: WebGLProgram, pFondo: WebGLProgram;
   try {
-    gl.attachShader(prog, compilar(gl.VERTEX_SHADER, FONDO_VERT));
-    gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FONDO_FRAG));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(prog));
+    pCampo = programa(FONDO_CAMPO);
+    pFondo = programa(FONDO_FRAG);
   } catch (e) {
     console.warn('[fondo] WebGL no disponible', e);
     return null;
   }
-  gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const aPos = gl.getAttribLocation(prog, 'a_pos');
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-  const U = (n: string) => gl.getUniformLocation(prog, n);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  // Textura + framebuffer del campo (8 bits con filtrado lineal: el campo es suave)
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fb = gl.createFramebuffer();
+
+  const cache = new Map<string, WebGLUniformLocation | null>();
+  const U = (p: WebGLProgram, n: string) => {
+    const k = (p === pCampo ? 'c:' : 'f:') + n;
+    if (!cache.has(k)) cache.set(k, gl.getUniformLocation(p, n));
+    return cache.get(k)!;
+  };
 
   const tactil = esTactil();
   let P: FondoParams = { ...inicial };
   const ondaPermitida = () => !tactil || P.tactilMovil || !!op.forzarOnda;
   const aplicar = () => {
-    const f: (keyof FondoParams)[] = ['bands', 'wmin', 'edge', 'flow', 'presence', 'detail', 'scale', 'warp', 'stretch', 'angle', 'contrast', 'dark', 'light', 'sheen', 'mask', 'maskY', 'grain', 'ripAttack', 'ripDur', 'ripSpeed'];
-    for (const k of f) gl.uniform1f(U('u_' + k), P[k] as number);
-    gl.uniform1f(U('u_ripAmp'), ondaPermitida() ? P.ripAmp : 0);
-    for (const k of ['bg', 'c0', 'c1', 'c2', 'c3', 'c4'] as const) gl.uniform3fv(U('u_' + k), sobrio(rgb(P[k]), P.sat));
+    gl.useProgram(pCampo);
+    for (const k of ['scale', 'warp', 'stretch', 'angle', 'detail', 'presence', 'ripAttack', 'ripDur', 'ripSpeed'] as const) gl.uniform1f(U(pCampo, 'u_' + k), P[k]);
+    gl.uniform1f(U(pCampo, 'u_ripAmp'), ondaPermitida() ? P.ripAmp : 0);
+    gl.useProgram(pFondo);
+    for (const k of ['bands', 'wmin', 'edge', 'duty', 'flow', 'dark', 'light', 'sheen', 'mask', 'maskY', 'grain'] as const) gl.uniform1f(U(pFondo, 'u_' + k), P[k]);
+    for (const k of ['bg', 'c0', 'c1', 'c2', 'c3', 'c4'] as const) gl.uniform3fv(U(pFondo, 'u_' + k), sobrio(rgb(P[k]), P.sat));
+    gl.uniform1i(U(pFondo, 'u_tex'), 0);
   };
   aplicar();
-  const barajar = () => gl.uniform2f(U('u_seed'), Math.random() * 40 - 20, Math.random() * 40 - 20);
+  const barajar = () => { gl.useProgram(pCampo); gl.uniform2f(U(pCampo, 'u_seed'), Math.random() * 40 - 20, Math.random() * 40 - 20); };
   barajar();
 
   const s = { t: Math.random() * 60, clock: 0, mx: 0.5, my: 0.3, tmx: 0.5, tmy: 0.3, react: 0, rip: { x: 0.5, y: 0.5, t0: -1e9 } };
-  let raf = 0, last = 0, pausado = false, dentro = false;
+  let raf = 0, last = 0, pausado = false, dentro = false, cw = 1, ch = 1, fw = 1, fh = 1;
   const pintar = () => {
     const edad = (performance.now() - s.rip.t0) / 1000;   // mismo reloj que t0
-    gl.uniform1f(U('u_time'), s.t);
-    gl.uniform1f(U('u_clock'), s.clock);
-    gl.uniform2f(U('u_mouse'), s.mx, s.my);
-    gl.uniform1f(U('u_react'), s.react);
-    gl.uniform3f(U('u_ripple'), s.rip.x, s.rip.y, edad > 0 && edad < P.ripDur ? edad : 0);
+    // 1) campo → textura
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.viewport(0, 0, fw, fh);
+    gl.useProgram(pCampo);
+    gl.uniform1f(U(pCampo, 'u_time'), s.t);
+    gl.uniform1f(U(pCampo, 'u_clock'), s.clock);
+    gl.uniform2f(U(pCampo, 'u_mouse'), s.mx, s.my);
+    gl.uniform1f(U(pCampo, 'u_react'), s.react);
+    gl.uniform3f(U(pCampo, 'u_ripple'), s.rip.x, s.rip.y, edad > 0 && edad < P.ripDur ? edad : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // 2) estelas → pantalla
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, cw, ch);
+    gl.useProgram(pFondo);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1f(U(pFondo, 'u_clock'), s.clock);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
   const resize = () => {
     const W = canvas.clientWidth || window.innerWidth, H = canvas.clientHeight || window.innerHeight;
-    // Campo muy blando: media resolución CSS (menos en pantallas grandes); no se aprecia y ahorra GPU
-    const escala = W * H > 1_500_000 ? 0.4 : 0.5;
-    canvas.width = Math.max(1, Math.round(W * escala));
-    canvas.height = Math.max(1, Math.round(H * escala));
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(U('u_res'), canvas.width, canvas.height);
+    // Pantalla a media resolución CSS (menos en móvil y en pantallas grandes); campo a la mitad de eso
+    const escala = W * H > 1_500_000 ? 0.4 : tactil ? 0.45 : 0.5;
+    cw = canvas.width = Math.max(1, Math.round(W * escala));
+    ch = canvas.height = Math.max(1, Math.round(H * escala));
+    fw = Math.max(1, Math.round(cw / 2)); fh = Math.max(1, Math.round(ch / 2));
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.useProgram(pCampo); gl.uniform2f(U(pCampo, 'u_res'), fw, fh);
+    gl.useProgram(pFondo); gl.uniform2f(U(pFondo, 'u_res'), cw, ch);
     pintar();
   };
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
     if (pausado || document.hidden || op.pausa?.()) { last = now; return; }   // al volver, sin salto de dt
-    if (now - last < 1000 / 30) return;
+    if (now - last < 1000 / (tactil ? 24 : 30)) return;                        // en móvil, 24 fps bastan
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     s.t += dt * P.speed;
