@@ -17,7 +17,7 @@ export const PROFILE = {
   availability: 'Ingeniero geoespacial · Abierto a prácticas y empleo',
   focus: [] as readonly string[],
   lead:
-    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Sistemas de datos de punta a punta, del dato en bruto al servicio desplegado, justificados como se justifica un negocio. Dos de ellos siguen en producción y se pueden abrir ahora mismo.',
+    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Sistemas de datos end-to-end, del dato en bruto al servicio desplegado, justificados como se justifica un negocio. Dos de ellos siguen en producción y se pueden abrir ahora mismo.',
   description:
     'Ingeniero en Tecnologías de la Información Geoespacial (UPM), cursando el Máster en Analítica de Negocio y Big Data (UAH). Sistemas de datos completos con ETL, Machine Learning y Deep Learning, cloud y agentes de IA, con especialidad en datos geoespaciales.',
 } as const;
