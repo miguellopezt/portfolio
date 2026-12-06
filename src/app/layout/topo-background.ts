@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import type { FondoRender } from './wrapped-topo.shader';
 import { MotionService } from '../shared/motion/motion.service';
 
 /* ---------- Ruido Perlin 3D (Ken Perlin, "Improved Noise", 2002) ---------- */
@@ -44,13 +45,31 @@ function noise3(x: number, y: number, z: number) {
 @Component({
   selector: 'app-topo-background',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<canvas #c id="topo" aria-hidden="true"></canvas>`,
+  template: `
+    <canvas #c id="topo" aria-hidden="true"></canvas>
+    @if (animado()) {
+      <!-- WCAG 2.2.2: animación automática de más de 5 s → control visible para pararla -->
+      <button type="button" class="fondo-pausa" (click)="alternar()" [attr.aria-label]="pausado() ? 'Reanudar el fondo animado' : 'Pausar el fondo animado'">
+        <span aria-hidden="true">{{ pausado() ? '▶' : '❚❚' }}</span>
+      </button>
+    }
+  `,
   host: { style: 'display: contents' },
 })
 export class TopoBackground {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('c');
   private readonly motion = inject(MotionService);
   private readonly destroyRef = inject(DestroyRef);
+  private render: FondoRender | null = null;
+  protected readonly animado = signal(false);
+  protected readonly pausado = signal(false);
+
+  protected alternar(): void {
+    const p = !this.pausado();
+    this.pausado.set(p);
+    this.render?.pausar(p);
+    try { localStorage.setItem('fondo.pausa', p ? '1' : '0'); } catch { /* sin localStorage */ }
+  }
 
   constructor() {
     afterNextRender(() => this.start());
@@ -80,7 +99,15 @@ export class TopoBackground {
           pausa: () => win.scrollY > win.innerHeight * 1.2,   // fuera del hero no gasta GPU
           estatico: this.motion.reduced(),
         });
-        if (gl) this.destroyRef.onDestroy(() => gl.stop());
+        if (gl) {
+          this.render = gl;
+          this.destroyRef.onDestroy(() => gl.stop());
+          if (!this.motion.reduced()) {
+            let p = false;
+            try { p = localStorage.getItem('fondo.pausa') === '1'; } catch { /* sin localStorage */ }
+            this.pausado.set(p); gl.pausar(p); this.animado.set(true);
+          }
+        }
         else this.start2d(canvas, win);
       })
       .catch(() => vivo && this.start2d(canvas, win));

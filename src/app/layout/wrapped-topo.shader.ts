@@ -145,6 +145,32 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
+/** oklch → '#rrggbb' (Björn Ottosson, OKLab; recorta al gamut sRGB). */
+export function oklchHex(L: number, C: number, h: number): string {
+  const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  return '#' + lin.map((x) => {
+    const v = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(Math.max(x, 0), 1 / 2.4) - 0.055;
+    return Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+/**
+ * Rampa TONAL (no multicolor): un solo tono con poca croma y saltos de luminosidad pequeños.
+ * Lo multicolor y los saltos grandes entre bandas vecinas son lo que la hace «psicodélica»
+ * (Material, tema oscuro: los colores menos saturados mejoran la legibilidad y evitan la vibración).
+ * `deriva` gira el tono unos grados hacia las crestas (análogo, nunca complementario).
+ */
+export function rampaTonal(h: number, Lbg: number, paso = 0.021, croma = 0.035, deriva = 12) {
+  const c = (k: number) => oklchHex(Lbg + paso * (k + 0.5), croma * (0.45 + 0.14 * k), h + deriva * k / 4);
+  return { bg: oklchHex(Lbg, 0.012, h), c0: c(0), c1: c(1), c2: c(2), c3: c(3), c4: c(4) };
+}
+
 export interface FondoParams {
   scale: number; bands: number; warp: number; wellR: number; depth: number; tilt: number;
   flow: number; speed: number; soft: number; fringe: number;
@@ -157,13 +183,13 @@ export interface FondoParams {
 
 export const FONDO_DEFAULTS: FondoParams = {
   scale: 1.0, bands: 5.0, warp: 0.08, wellR: 0.3, depth: 1.0, tilt: 0.0,
-  flow: 0.22, speed: 0.25, soft: 1.0, fringe: 0.008, breathe: 0.05, breathePer: 6,
+  flow: 0.14, speed: 0.2, soft: 1.0, fringe: 0.0, breathe: 0.04, breathePer: 7,
   ondasMin: 3, ondasMax: 5, distMin: 0.6, elong: 0.3,
-  mask: 0.6, maskY: 0.5, grain: 0.01,
+  mask: 0.7, maskY: 0.5, grain: 0.01,
   react: 0.35, ripAmp: 0.12, ripAttack: 1.6, ripDur: 4.5, ripSpeed: 0.4, ripEchoes: 2, ripLag: 0.6, ripDecay: 0.55, ripChop: 0.12,
   ripSwell: 0.4, tactilMovil: false,
   // Paleta del portfolio (--bg-0 #041416, --accent-3 #0d9488, --accent-2 #14b8a6, --accent #5eead4), apagada
-  bg: '#041416', c0: '#06191b', c1: '#0a2e30', c2: '#145651', c3: '#3f8f84', c4: '#8fc9bc',
+  ...rampaTonal(192, 0.17), bg: '#041416',
 };
 
 /** '#rrggbb' → [r, g, b] en 0..1 */
@@ -205,6 +231,8 @@ export function disponerOndas(P: FondoParams, aspecto: number): { w: Float32Arra
 export interface FondoRender {
   /** Nueva disposición aleatoria de focos (número, posición y forma). */
   barajar(): void;
+  /** Pausa/reanuda el movimiento (WCAG 2.2.2: control visible para parar la animación). */
+  pausar(p: boolean): void;
   /** Cambia parámetros en caliente (los no dados se mantienen). */
   set(p: Partial<FondoParams>): void;
   /** Onda desde un punto en px de cliente (si el dispositivo lo permite). */
@@ -272,7 +300,7 @@ export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: 
   barajar();
 
   const s = { t: Math.random() * 60, clock: 0, mx: 0.5, my: 0.3, tmx: 0.5, tmy: 0.3, react: 0, rip: { x: 0.5, y: 0.5, t0: -1e9 } };
-  let raf = 0, last = 0, W = 0, H = 0;
+  let raf = 0, last = 0, W = 0, H = 0, pausado = false;
   const pintar = () => {
     const edad = (performance.now() - s.rip.t0) / 1000;   // mismo reloj que t0 (el de rAF puede ir desfasado)
     gl.uniform1f(U('u_time'), s.t);
@@ -295,7 +323,7 @@ export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: 
   let dentro = false;
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
-    if (document.hidden || op.pausa?.()) { last = now; return; }   // al volver, sin salto de dt
+    if (pausado || document.hidden || op.pausa?.()) { last = now; return; }   // al volver, sin salto de dt
     if (now - last < 1000 / 30) return;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -326,6 +354,7 @@ export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: 
 
   return {
     barajar() { barajar(); pintar(); },
+    pausar(p) { pausado = p; },
     set(p) { P = { ...P, ...p }; aplicar(); },
     ripple(cx, cy) {
       if (tactil && !P.tactilMovil) return;
