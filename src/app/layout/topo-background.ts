@@ -36,8 +36,8 @@ function noise3(x: number, y: number, z: number) {
 }
 
 /**
- * Fondo topográfico. Primero intenta el shader WebGL (wrapped-topo.shader.ts: cuencas con anillos
- * que salen despacio, rampa teal apagada; sin reacción en móvil). Si no hay WebGL, isolíneas en
+ * Fondo topográfico. Primero intenta el shader WebGL (wrapped-topo.shader.ts: seda líquida por domain
+ * warping, paleta teal de un solo tono; sin reacción en móvil). Si no hay WebGL, isolíneas en
  * Canvas 2D como antes: Campo escalar = fBm de Perlin 3D (z = tiempo)
  * + una "colina" gaussiana bajo el cursor; las curvas se extraen con marching squares.
  * Se pausa fuera del hero, con la pestaña oculta y con movimiento reducido (frame estático).
@@ -93,9 +93,10 @@ export class TopoBackground {
     let vivo = true;
     this.destroyRef.onDestroy(() => (vivo = false));
     import('./wrapped-topo.shader')
-      .then(({ FONDO_DEFAULTS, crearFondo }) => {
+      .then(({ FONDO_DEFAULTS, FONDO_TEMAS, crearFondo }) => {
         if (!vivo) return;
-        const gl = crearFondo(canvas, FONDO_DEFAULTS, {
+        // Paleta teal (fondo de pantalla de referencia) sobre el --bg-0 del portfolio
+        const gl = crearFondo(canvas, { ...FONDO_DEFAULTS, ...FONDO_TEMAS['teal'], bg: '#041416', light: 0.58, sheen: 0.08, mask: 0.55 }, {
           pausa: () => win.scrollY > win.innerHeight * 1.2,   // fuera del hero no gasta GPU
           estatico: this.motion.reduced(),
         });
