@@ -18,7 +18,7 @@ uniform float u_react;     // 0 en móvil
 uniform vec3  u_ripple;    // x, y (0..1), edad en s (0 = sin onda)
 uniform float u_ripAmp, u_ripAttack, u_ripDur, u_ripSpeed;
 uniform float u_scale, u_warp, u_stretch, u_angle, u_contrast, u_dark, u_light, u_sheen;
-uniform float u_thresh, u_edge, u_gap, u_detail;
+uniform float u_bands, u_wmin, u_edge, u_flow, u_presence, u_detail;
 uniform float u_mask, u_maskY, u_grain;
 uniform vec3  u_bg, u_c0, u_c1, u_c2, u_c3, u_c4;
 
@@ -71,6 +71,22 @@ vec3 ramp(float x) {               // 5 paradas de un mismo tono: sombra … bri
   return mix(c, u_c4, clamp(x - 3.0, 0.0, 1.0));
 }
 
+// Campo plegado (domain warping encadenado) en coordenadas de pantalla p
+float campo(vec2 p, float t) {
+  // Orientación y estiramiento: las sedas son vetas alargadas, no manchas redondas
+  float ca = cos(u_angle), sa = sin(u_angle);
+  p = vec2(ca * p.x + sa * p.y, -sa * p.x + ca * p.y);
+  p.x /= u_stretch;
+  vec2 q = p * u_scale + u_seed;
+
+  // Domain warping encadenado
+  vec2 a = vec2(suave(q + t * vec2(0.10, 0.03)),
+                suave(q + vec2(5.2, 1.3) - t * vec2(0.04, 0.09)));
+  vec2 b = vec2(suave(q + u_warp * a + vec2(1.7, 9.2) + t * 0.05),
+                suave(q + u_warp * a + vec2(8.3, 2.8) - t * 0.06));
+  return suave(q + u_warp * b);
+}
+
 void main() {
   float minRes = min(u_res.x, u_res.y);
   vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / minRes;
@@ -92,28 +108,28 @@ void main() {
     p -= dv / (d + 0.05) * u_ripAmp * env * front * 0.15;
   }
 
-  // Orientación y estiramiento: las sedas son vetas alargadas, no manchas redondas
-  float ca = cos(u_angle), sa = sin(u_angle);
-  p = vec2(ca * p.x + sa * p.y, -sa * p.x + ca * p.y);
-  p.x /= u_stretch;
-  vec2 q = p * u_scale + u_seed;
+  float eps = 2.0 / minRes;                 // 2 px: pendiente local por diferencias finitas
+  float v = campo(p, t), vx = campo(p + vec2(eps, 0.0), t), vy = campo(p + vec2(0.0, eps), t);
+  float grad = length(vec2(vx - v, vy - v)) / eps;
 
-  // Domain warping encadenado
-  vec2 a = vec2(suave(q + t * vec2(0.10, 0.03)),
-                suave(q + vec2(5.2, 1.3) - t * vec2(0.04, 0.09)));
-  vec2 b = vec2(suave(q + u_warp * a + vec2(1.7, 9.2) + t * 0.05),
-                suave(q + u_warp * a + vec2(8.3, 2.8) - t * 0.06));
-  float v = suave(q + u_warp * b);
-
-  // Estelas: lo que pasa el umbral es estela; lo de debajo, hueco oscuro. El borde es ancho
-  // (u_edge) y el hueco tiene un mínimo (u_gap), así entre dos estelas que no se tocan queda una
-  // separación amplia, como entre anillos, nunca un hilo fino. Si los valores se acercan, se funden.
-  float e = smoothstep(u_thresh - u_edge, u_thresh + u_edge, v);
-  e = smoothstep(u_gap, 1.0, e);                                  // ensancha el hueco
-  float dentro = clamp((v - u_thresh) / max(1.0 - u_thresh, 0.05), 0.0, 1.0);
-  float x = e * mix(0.55, 1.0, pow(dentro, u_dark) * u_contrast); // degradado suave dentro de la estela
-  vec3 col = mix(u_bg, ramp(x * u_light), smoothstep(0.0, 0.25, e));
-  col = mix(col, u_c4, u_sheen * smoothstep(0.7, 1.0, dentro) * e);
+  // Estelas = bandas a lo largo de las curvas de nivel del campo: mitad estela, mitad hueco
+  // (mismo ritmo que los anillos). Ancho real de una banda en pantalla = 0,5 / (N · pendiente).
+  // Donde quedaría por debajo de u_wmin, estela y hueco confluyen (se funden) en vez de afinarse:
+  // así ninguna estela ni ningún hueco baja nunca del mismo grosor mínimo.
+  float ancho = 0.5 / (u_bands * max(grad, 1e-4));
+  float visible = smoothstep(0.75, 1.0, ancho / u_wmin);          // 0 = confluencia
+  float fase = fract(v * u_bands - u_clock * u_flow);
+  float onda = 0.5 + 0.5 * cos(6.2831853 * fase);                 // 1 en el centro de la estela
+  // Antialias: el borde nunca baja de ~1,5 px de transición (a media resolución se notaría el escalón)
+  float aa = 1.5 * 3.14159265 * u_bands * grad / minRes;
+  float e = min(max(u_edge, aa), 0.5);
+  float estela = smoothstep(0.5 - e, 0.5 + e, onda);
+  float x = mix(0.72, estela * mix(0.6, 1.0, onda), visible);     // confluencia: tono medio continuo
+  // Presencia: zonas amplias donde las estelas se apagan hacia el fondo (respiro visual)
+  float pres = mix(1.0, smoothstep(-0.35, 0.45, snoise(p * 0.6 + u_seed * 0.1 + t * 0.03)), u_presence);
+  x *= pres;
+  vec3 col = mix(u_bg, ramp(x * u_light), smoothstep(0.0, 0.2, x));
+  col = mix(col, u_c4, u_sheen * estela * onda * visible * pres);
 
   // Legibilidad: oscurece por encima de u_maskY
   float y = gl_FragCoord.y / u_res.y;
@@ -125,7 +141,7 @@ void main() {
 }`;
 
 export interface FondoParams {
-  thresh: number; edge: number; gap: number; detail: number;
+  bands: number; wmin: number; edge: number; flow: number; presence: number; detail: number;
   scale: number; warp: number; stretch: number; angle: number; contrast: number; dark: number; light: number; sheen: number;
   speed: number; mask: number; maskY: number; grain: number;
   react: number; ripAmp: number; ripAttack: number; ripDur: number; ripSpeed: number; tactilMovil: boolean;
@@ -147,8 +163,8 @@ export const temaActual = (): string => {
 };
 
 export const FONDO_DEFAULTS: FondoParams = {
-  thresh: 0.05, edge: 0.28, gap: 0.15, detail: 0.1,
-  scale: 0.38, warp: 0.95, stretch: 1.6, angle: 0.35, contrast: 1.0, dark: 1.2, light: 1.0, sheen: 0.06,
+  bands: 1.5, wmin: 0.07, edge: 0.28, flow: 0.03, presence: 0.35, detail: 0.05,
+  scale: 0.3, warp: 0.6, stretch: 1.5, angle: 0.35, contrast: 1.0, dark: 1.2, light: 1.0, sheen: 0.06,
   speed: 0.18, mask: 0.72, maskY: 0.5, grain: 0.012,
   react: 0.6, ripAmp: 0.6, ripAttack: 1.2, ripDur: 3.6, ripSpeed: 0.45, tactilMovil: false,
   ...FONDO_TEMAS['azul'],
@@ -226,7 +242,7 @@ export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: 
   let P: FondoParams = { ...inicial };
   const ondaPermitida = () => !tactil || P.tactilMovil || !!op.forzarOnda;
   const aplicar = () => {
-    const f: (keyof FondoParams)[] = ['thresh', 'edge', 'gap', 'detail', 'scale', 'warp', 'stretch', 'angle', 'contrast', 'dark', 'light', 'sheen', 'mask', 'maskY', 'grain', 'ripAttack', 'ripDur', 'ripSpeed'];
+    const f: (keyof FondoParams)[] = ['bands', 'wmin', 'edge', 'flow', 'presence', 'detail', 'scale', 'warp', 'stretch', 'angle', 'contrast', 'dark', 'light', 'sheen', 'mask', 'maskY', 'grain', 'ripAttack', 'ripDur', 'ripSpeed'];
     for (const k of f) gl.uniform1f(U('u_' + k), P[k] as number);
     gl.uniform1f(U('u_ripAmp'), ondaPermitida() ? P.ripAmp : 0);
     for (const k of ['bg', 'c0', 'c1', 'c2', 'c3', 'c4'] as const) gl.uniform3fv(U('u_' + k), rgb(P[k]));
