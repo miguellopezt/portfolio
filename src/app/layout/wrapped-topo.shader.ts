@@ -15,8 +15,8 @@ uniform vec3  u_ripple;    // x, y (0..1), edad en s (0 = sin onda)
 uniform float u_ripAmp, u_ripAttack, u_ripDur, u_ripSpeed, u_ripEchoes, u_ripLag, u_ripDecay, u_ripChop, u_ripSwell;
 uniform float u_breathe, u_breathePer;
 // Focos de onda (cuencas), dispuestos en JS al azar con distancia mínima (máx. 8)
-uniform vec4  u_w[8];      // x, y, radio, profundidad
-uniform vec4  u_f[8];      // elongación, ángulo, exponente del perfil, fase 0..1
+uniform vec4  u_w[8];      // x, y, escala de separación, desfase de anillos
+uniform vec4  u_f[8];      // elongación, ángulo, exponente de superelipse, fase 0..1
 uniform float u_n;
 uniform float u_scale, u_bands, u_warp, u_wellR, u_depth, u_tilt, u_flow, u_soft, u_fringe;
 uniform float u_mask, u_maskY, u_grain;
@@ -50,25 +50,32 @@ float hash12(vec2 p) {
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
 }
+// Mínimo suave polinómico: donde se encuentran dos focos los anillos se funden en curva
+float smin(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+
+// Campo de DISTANCIA (no suma de cuencas): cada foco da su distancia al centro y se combinan con
+// smin. Así la separación entre anillos es constante en toda la pantalla (nada se amontona).
 float heightAt(vec2 p, float t) {
   vec2 q = p / u_scale;
-  // Warp de una sola octava y baja frecuencia: deforma los anillos sin romperlos
-  q += u_warp * vec2(snoise(q * 0.55 + vec2(t * 0.040, 1.7)), snoise(q * 0.55 + vec2(4.3, -t * 0.035)));
-  float h = 0.0;
+  q += u_warp * vec2(snoise(q * 0.45 + vec2(t * 0.030, 1.7)), snoise(q * 0.45 + vec2(4.3, -t * 0.028)));
+  float h = 1e3;
   for (int i = 0; i < 8; i++) {
     if (float(i) >= u_n) break;
     vec4 w = u_w[i], f = u_f[i];
     float ph = f.w * 6.2831853;
-    vec2 c = w.xy + 0.12 * vec2(sin(t * (0.07 + 0.05 * f.w) + ph), cos(t * (0.06 + 0.04 * f.w) + ph * 1.7));
+    vec2 c = w.xy + 0.06 * vec2(sin(t * (0.07 + 0.04 * f.w) + ph), cos(t * (0.06 + 0.03 * f.w) + ph * 1.7));
     vec2 d = q - c;
     float ca = cos(f.y), sa = sin(f.y);
     d = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y);
-    d.x /= f.x;                                                     // elipse girada
-    float u = length(d) / (w.z * u_wellR);
-    // Perfil: exponente bajo = cono (anillos juntos al centro), 2 = campana, alto = meseta (anillos en el borde)
-    float g = exp(-pow(u, f.z));
-    float resp = 1.0 + u_breathe * sin(u_clock * 6.2831853 / u_breathePer + ph);   // cada foco respira a su ritmo
-    h -= w.w * g * resp;
+    d.x /= f.x;                                                   // elipse girada (leve)
+    d = abs(d) + 1e-4;
+    float r = pow(pow(d.x, f.z) + pow(d.y, f.z), 1.0 / f.z);    // superelipse: círculo ↔ cuadrado redondeado
+    r = r * w.z + w.w / max(u_bands, 0.1)                         // desfase: los focos no van sincronizados
+      + u_breathe * 0.12 * sin(u_clock * 6.2831853 / u_breathePer + ph);
+    h = smin(h, r, u_wellR);
   }
   return h * u_depth + u_tilt * (q.y * 0.8 + q.x * 0.25);
 }
@@ -149,9 +156,9 @@ export interface FondoParams {
 }
 
 export const FONDO_DEFAULTS: FondoParams = {
-  scale: 1.0, bands: 2.4, warp: 0.18, wellR: 0.5, depth: 2.1, tilt: 0.08,
+  scale: 1.0, bands: 5.0, warp: 0.08, wellR: 0.3, depth: 1.0, tilt: 0.0,
   flow: 0.22, speed: 0.25, soft: 1.0, fringe: 0.008, breathe: 0.05, breathePer: 6,
-  ondasMin: 3, ondasMax: 6, distMin: 0.55, elong: 0.9,
+  ondasMin: 3, ondasMax: 5, distMin: 0.6, elong: 0.3,
   mask: 0.6, maskY: 0.5, grain: 0.01,
   react: 0.35, ripAmp: 0.12, ripAttack: 1.6, ripDur: 4.5, ripSpeed: 0.4, ripEchoes: 2, ripLag: 0.6, ripDecay: 0.55, ripChop: 0.12,
   ripSwell: 0.4, tactilMovil: false,
@@ -173,16 +180,24 @@ export function disponerOndas(P: FondoParams, aspecto: number): { w: Float32Arra
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const lo = Math.min(P.ondasMin, P.ondasMax), hi = Math.max(P.ondasMin, P.ondasMax);
   const objetivo = Math.min(8, Math.round(rnd(lo - 0.49, hi + 0.49)));
-  // p se normaliza por el lado corto: medio ancho = aspecto/2 si es apaisado
-  const hx = (Math.max(aspecto, 1) * 0.5 + 0.15) / P.scale, hy = (Math.max(1 / aspecto, 1) * 0.5 + 0.15) / P.scale;
+  // p se normaliza por el lado corto: medio ancho = aspecto/2 si es apaisado; margen para que
+  // algún foco quede fuera de pantalla y se vean solo sus arcos
+  const hx = (Math.max(aspecto, 1) * 0.5 + 0.1) / P.scale, hy = (Math.max(1 / aspecto, 1) * 0.5 + 0.1) / P.scale;
   const pts: [number, number][] = [];
-  for (let intento = 0; pts.length < objetivo && intento < 400; intento++) {
-    const x = rnd(-hx, hx), y = rnd(-hy, hy);
-    if (pts.every(([a, b]) => Math.hypot(x - a, y - b) >= P.distMin)) pts.push([x, y]);
+  const lejania = (x: number, y: number) => pts.reduce((m, [a, b]) => Math.min(m, Math.hypot(x - a, y - b)), Infinity);
+  // Mejor candidato (Mitchell): de 20 candidatos, el más alejado de los ya puestos → reparto uniforme
+  while (pts.length < objetivo) {
+    let mejor: [number, number] = [0, 0], dMejor = -1;
+    for (let k = 0; k < 20; k++) {
+      const x = rnd(-hx, hx), y = rnd(-hy, hy), d = lejania(x, y);
+      if (d > dMejor) { dMejor = d; mejor = [x, y]; }
+    }
+    if (pts.length && dMejor < P.distMin) break;   // no cabe otro sin apretarse
+    pts.push(mejor);
   }
   pts.forEach(([x, y], i) => {
-    w.set([x, y, rnd(0.7, 1.3), rnd(0.55, 1.0)], i * 4);
-    f.set([1 + rnd(0, P.elong), rnd(0, Math.PI), rnd(1.3, 4.0), Math.random()], i * 4);
+    w.set([x, y, rnd(0.9, 1.1), Math.random()], i * 4);
+    f.set([1 + rnd(0, P.elong), rnd(0, Math.PI), rnd(1.8, 2.8), Math.random()], i * 4);
   });
   return { w, f, n: pts.length };
 }
