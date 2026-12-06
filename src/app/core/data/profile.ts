@@ -17,7 +17,7 @@ export const PROFILE = {
   availability: 'Ingeniero geoespacial · Abierto a prácticas y empleo',
   focus: [] as readonly string[],
   lead:
-    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Sistemas de datos end-to-end, del dato en bruto al servicio desplegado, justificados como se justifica un negocio. Dos de ellos siguen en producción y se pueden abrir ahora mismo.',
+    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Sistemas de datos end-to-end, del dato en bruto al servicio desplegado, con justificación de negocio. Dos de ellos están en producción y son de acceso público.',
   description:
     'Ingeniero en Tecnologías de la Información Geoespacial (UPM), cursando el Máster en Analítica de Negocio y Big Data (UAH). Sistemas de datos completos con ETL, Machine Learning y Deep Learning, cloud y agentes de IA, con especialidad en datos geoespaciales.',
 } as const;
@@ -32,13 +32,13 @@ export const HERO_METRICS: readonly (Kpi & { source: string })[] = [
 export const ABOUT = {
   paragraphs: [
     'El foco está en proyectos con alcance y una oportunidad de negocio detrás, no solo en una buena métrica de validación. Buena parte de la información útil para decidir ya es pública, pero está repartida entre organismos, formatos y escalas; el valor está en integrarla y ponerla al alcance de quien la necesita.',
-    'Eso exige cubrir el sistema entero: la ETL y el modelo, la API y el frontend, y el servidor de Oracle Cloud donde todo corre con Docker, Nginx y systemd. El trabajo diario pasa por AI Workbench, una infraestructura propia construida para esto: un entorno donde se delegan todo tipo de tareas a agentes de IA (Claude Code, Gemini CLI, OpenCode) y que se ha convertido en el sitio de trabajo. Los agentes resuelven la parte mecánica. El criterio no se delega: qué se predice, qué variable importa y si un resultado tiene sentido para el negocio.',
-    'La capa espacial es la especialidad de origen y un nicho con oportunidades todavía abiertas, porque muchas decisiones dependen de dónde pasan las cosas. Una variable espacial bien construida suele aportar más a un modelo que afinar sus hiperparámetros, y es justo donde un agente genérico responde de forma genérica: hace falta conocer el dominio para saber qué pedirle y cuándo no fiarse.',
+    'Esto exige abarcar el sistema completo: ETL, modelo, API, frontend y despliegue en Oracle Cloud con Docker, Nginx y systemd. El entorno de trabajo es AI Workbench, una infraestructura propia para delegar todo tipo de tareas en agentes de IA (Claude Code, Gemini CLI, OpenCode). Los agentes asumen la parte mecánica. El criterio no se delega: qué se predice, qué variables son relevantes y si un resultado tiene sentido para el negocio.',
+    'La capa espacial es la especialidad de origen y un nicho con oportunidades todavía abiertas, porque muchas decisiones dependen de la localización. Una variable espacial bien construida suele aportar más a un modelo que el ajuste de hiperparámetros, y es ahí donde un agente genérico da respuestas genéricas: el conocimiento del dominio determina qué pedirle y cuándo desconfiar del resultado.',
     'Graduado por la UPM, con el TFG realizado como prácticas en el IGN dentro de la Cátedra IGN y CNIG. Disponible para prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio.',
   ],
   quoteLabel: 'Método',
   quote:
-    'Lo que más condiciona un modelo es el dataset: qué variables entran, cómo se tratan, cómo interactúan y qué aporta cada una a la variable objetivo. Es la parte que más tiempo consume y la que menos se ve en una demo.',
+    'Lo que más condiciona un modelo es el dataset: qué variables entran, cómo se tratan, cómo interactúan y qué aporta cada una a la variable objetivo. Es la fase que más tiempo consume y la menos visible en una demo.',
   sectors: ['Vivienda', 'Medio ambiente', 'Urbanismo', 'Agricultura', 'Demografía', 'Movilidad'],
 };
 
@@ -47,10 +47,10 @@ export const PILARES = {
   lead:
     'Cada sistema se justifica sobre cuatro pilares, negocio, TIC, datos y análisis, con la escala de madurez del Máster en Analítica de Negocio y Big Data. El listón es el nivel crítico, el más exigente. Así queda aplicado a GradientEstate.',
   items: [
-    { title: 'Negocio', icon: 'users', text: 'Para quién existe: particulares que compran o venden sin acceso a una tasación, pequeños inversores que buscan barrio y reformas que salgan rentables, y la administración cuando analiza vivienda por zonas.' },
-    { title: 'TIC', icon: 'server', text: 'Servicio en producción en Oracle Cloud, con FastAPI tras Nginx, React y MapLibre en el cliente y systemd para que se levante solo. Cada predicción tarda menos de 50 ms porque el contexto del edificio ya está calculado.' },
-    { title: 'Datos', icon: 'database', text: 'Más de 10 fuentes públicas cruzadas por edificio, cada una a su escala: Catastro, INE, ruido, NO₂, transporte y precios por barrio. Es la capa que más tiempo consume y la que condiciona todo lo demás.' },
-    { title: 'Análisis', icon: 'chart', text: 'XGBoost con 31 variables, las espaciales construidas a mano (estaciones a menos de 400 m, crecimiento de renta y precio por zona). La pregunta no es solo cuánto acierta, sino qué decisión permite tomar.' },
+    { title: 'Negocio', icon: 'users', text: 'Para quién existe: particulares que compran o venden sin acceso a una tasación, pequeños inversores que evalúan zonas y reformas rentables, y la administración en el análisis territorial de la vivienda.' },
+    { title: 'TIC', icon: 'server', text: 'Servicio en producción en Oracle Cloud, con FastAPI tras Nginx, React y MapLibre en el cliente y systemd para el arranque automático. Cada predicción se resuelve en menos de 50 ms, con el contexto del edificio precalculado.' },
+    { title: 'Datos', icon: 'database', text: 'Más de 10 fuentes públicas integradas a nivel de edificio, cada una con su escala: Catastro, INE, ruido, NO₂, transporte y precios por barrio. Es la capa que más tiempo consume y la que condiciona todo lo demás.' },
+    { title: 'Análisis', icon: 'chart', text: 'XGBoost con 31 variables, con variables espaciales de diseño propio (estaciones a menos de 400 m, crecimiento de renta y precio por zona). Se evalúa la precisión y, sobre todo, la decisión que habilita.' },
   ],
 } as const;
 
@@ -58,7 +58,7 @@ export const DOMAINS: readonly Domain[] = [
   {
     title: 'Datos y ETL',
     icon: 'workflow',
-    text: 'ETL en Python que descargan, limpian y cruzan fuentes públicas (Catastro, INE, MITECO, IRS, WMS del IGN) y las dejan en Parquet o PostGIS. Aquí se decide la calidad de todo lo que viene después.',
+    text: 'Pipelines ETL en Python para la descarga, limpieza e integración de fuentes públicas (Catastro, INE, MITECO, IRS, WMS del IGN), con salida a Parquet o PostGIS. Esta etapa determina la calidad de todo lo posterior.',
   },
   {
     title: 'Machine Learning y Deep Learning',
@@ -68,7 +68,7 @@ export const DOMAINS: readonly Domain[] = [
   {
     title: 'Sistemas y cloud',
     icon: 'server',
-    text: 'APIs con FastAPI, frontends en React con MapLibre o Leaflet y despliegue propio en Oracle Cloud con Docker, Nginx, Uvicorn y systemd. Cada modelo acaba en un servicio que alguien puede abrir.',
+    text: 'APIs con FastAPI, frontends en React con MapLibre o Leaflet y despliegue propio en Oracle Cloud con Docker, Nginx, Uvicorn y systemd. Cada modelo termina desplegado como un servicio accesible.',
   },
   {
     title: 'IA y agentes',
@@ -78,12 +78,12 @@ export const DOMAINS: readonly Domain[] = [
   {
     title: 'GIS',
     icon: 'map',
-    text: 'ArcGIS Pro, QGIS y PostGIS para análisis espacial; GeoPandas, Shapely y Rasterio cuando hay que automatizarlo o meterlo en un pipeline.',
+    text: 'ArcGIS Pro, QGIS y PostGIS para análisis espacial; GeoPandas, Shapely y Rasterio para su automatización e integración en pipelines.',
   },
   {
     title: 'Teledetección',
     icon: 'satellite',
-    text: 'Imagen satelital y ortofoto PNOA: detección de objetos sobre ortofoto, series de NDVI para seguir cultivos y análisis de cobertura del suelo.',
+    text: 'Imagen satelital y ortofoto PNOA: detección de objetos sobre ortofoto, series temporales de NDVI para el seguimiento de cultivos y análisis de cobertura del suelo.',
   },
 ];
 
@@ -180,7 +180,7 @@ export const SOFT_SKILLS = [
   {
     title: 'Análisis',
     img: 'img/icons/analitico.svg',
-    text: 'Partir un problema de datos grande en piezas que se puedan resolver y comprobar una a una.',
+    text: 'Descomposición de problemas de datos complejos en partes verificables de forma independiente.',
   },
   {
     title: 'Versatilidad',

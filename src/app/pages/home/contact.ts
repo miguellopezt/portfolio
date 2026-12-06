@@ -12,7 +12,7 @@ import { Reveal } from '../../shared/motion/directives';
       <div class="container">
         <div class="contact" appReveal="scale">
           <h2 id="contacto-title">Contacto</h2>
-          <p>Disponible para prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio. Para hablar de un proyecto o una vacante, el correo es la vía más rápida.</p>
+          <p>Disponible para prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio. Para proyectos o vacantes, el contacto preferente es el correo electrónico.</p>
           <div class="contact-actions">
             <a class="btn" [href]="'mailto:' + p.email"><app-icon name="mail" /> Contactar</a>
             <button type="button" class="btn btn-ghost copy-btn" [class.is-copied]="copied()" (click)="copy()">

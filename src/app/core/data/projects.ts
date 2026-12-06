@@ -9,10 +9,10 @@ export const PROJECTS: readonly Project[] = [
     icon: 'home',
     featured: true,
     summary:
-      'Inteligencia inmobiliaria abierta para Madrid: cruza más de 10 fuentes públicas por edificio, predice el precio con XGBoost en menos de 50 ms, simula reformas con su rentabilidad e incluye un asistente con LLM.',
+      'Inteligencia inmobiliaria abierta para Madrid: integra más de 10 fuentes públicas a nivel de edificio, predice el precio con XGBoost en menos de 50 ms, simula reformas con su rentabilidad e incluye un asistente con LLM.',
     highlights: [
-      'Una web para estimar el precio de una vivienda en Madrid. Eliges un edificio en el mapa, metes las características del piso y el modelo devuelve una valoración. También puedes simular una reforma y ver si sale rentable, o preguntar a un asistente con LLM que tiene los datos de ese edificio.',
-      'La mayor parte del trabajo estuvo en cruzar las fuentes. Catastro va por edificio, el INE por sección censal, el ruido y la contaminación por zonas del Ayuntamiento y los precios por barrio. Juntar <strong>más de 10 fuentes</strong> a nivel de edificio para sacar <strong>más de 30 variables</strong> llevó bastante más que entrenar XGBoost. A cambio, como quedan precalculadas, cada predicción tarda menos de 50 ms.',
+      'Plataforma web de valoración de vivienda en Madrid. A partir de un edificio seleccionado en el mapa y de las características del inmueble, el modelo estima su precio. Incluye un simulador de rentabilidad de reformas y un asistente con LLM que consulta los datos de cada edificio.',
+      'El principal reto fue integrar fuentes con escalas espaciales distintas: Catastro (edificio), INE (sección censal), Ayuntamiento (zonas acústicas y de calidad del aire) y portales inmobiliarios (barrio). La integración de <strong>más de 10 fuentes</strong> a nivel de edificio, con <strong>más de 30 variables</strong>, supuso más esfuerzo que el entrenamiento del modelo. Las variables se precalculan y cada predicción se resuelve en menos de 50 ms.',
     ],
     kpis: [
       { value: '70K+', label: 'registros catastrales' },
@@ -30,13 +30,13 @@ export const PROJECTS: readonly Project[] = [
       { name: 'gradientestate-2', alt: 'Ficha de un edificio con datos catastrales junto a su volumen 3D extruido en el mapa', caption: 'Ficha de edificio con extrusión 3D' },
     ],
     context: [
-      'El precio de un piso depende mucho de dónde está, pero ninguna fuente pública lo recoge junto a lo que lo explica. Catastro describe el edificio, el INE la renta de la zona, el Ayuntamiento el ruido y la contaminación y los portales inmobiliarios el precio, cada uno a una escala y en un formato distinto.',
-      'El objetivo es democratizar el acceso a esa información: que un particular, un inversor pequeño o un técnico municipal puedan leer juntos datos que hoy solo cruza quien tiene herramientas propias. De ahí la web, donde se tasa un piso, se simula una reforma y se pregunta a un asistente que conoce el contexto del edificio.',
+      'El precio de la vivienda depende en gran medida de su localización, pero ninguna fuente pública reúne el precio y los factores que lo explican. Catastro, INE, Ayuntamiento y portales inmobiliarios publican cada uno a una escala y en un formato distintos.',
+      'El objetivo es democratizar el acceso a esa información: que particulares, pequeños inversores y técnicos municipales dispongan de un análisis integrado que hoy solo está al alcance de quien cuenta con herramientas propias. La plataforma reúne tasación, simulación de reformas y un asistente con el contexto de cada edificio.',
     ],
     approach: [
-      { title: 'Recoger y unir los datos', text: 'Geometrías y atributos de Catastro (antigüedad, uso, calidad constructiva), precio por m² por barrio con scraping de portales, renta mediana por sección censal del INE, ruido nocturno y NO₂ del Ayuntamiento y estaciones de Metro y Cercanías.' },
+      { title: 'Adquisición e integración', text: 'Geometrías y atributos de Catastro (antigüedad, uso, calidad constructiva), precio por m² por barrio con scraping de portales, renta mediana por sección censal del INE, ruido nocturno y NO₂ del Ayuntamiento y estaciones de Metro y Cercanías.' },
       { title: 'Variables por edificio', text: 'Crecimiento anual compuesto (CAGR) de renta y precio por zona, número de estaciones a menos de 400 m, porcentaje de uso comercial y de oficinas, sótanos y planta máxima a partir de Catastro.' },
-      { title: 'Modelo', text: 'XGBoost con 31 variables. Las de contexto se guardan precalculadas por edificio en Parquet, así que al predecir solo hay que juntar lo que mete el usuario con una fila que ya existe.' },
+      { title: 'Modelo', text: 'XGBoost con 31 variables. Las de contexto se guardan precalculadas por edificio en Parquet, de modo que cada predicción solo combina los datos introducidos con una fila ya calculada.' },
       { title: 'Web', text: 'API en FastAPI con endpoints de tasación, reforma, búsqueda, análisis de zona y asistente por SSE. Frontend en React + Vite con MapLibre GL JS sobre teselas vectoriales de ArcGIS Online.' },
     ],
     architecture: [
@@ -47,9 +47,9 @@ export const PROJECTS: readonly Project[] = [
       { name: 'Infraestructura', items: ['Oracle Cloud (Ampere A1)', 'Nginx proxy inverso', 'Uvicorn + systemd'] },
     ],
     results: [
-      'En producción y abierta en gradientestate.com.',
-      'Menos de 50 ms por predicción gracias a tener las variables precalculadas.',
-      'Más de 70.000 registros catastrales que se pueden buscar sobre el mapa.',
+      'En producción y de acceso abierto en gradientestate.com.',
+      'Menos de 50 ms por predicción con variables precalculadas.',
+      'Más de 70.000 registros catastrales consultables sobre el mapa.',
       'Simulación de reformas con rentabilidad estimada y asistente LLM en streaming.',
     ],
   },
@@ -63,8 +63,8 @@ export const PROJECTS: readonly Project[] = [
     summary:
       'Mapa de la calidad del aire en España con datos en tiempo real de las comunidades autónomas y el MITECO, histórico, meteorología y predicción con LSTM por estación.',
     highlights: [
-      'Un mapa de la calidad del aire en España. La mayor parte del trabajo estuvo en la integración de fuentes: cada comunidad autónoma publica sus estaciones a su manera, con nombres de contaminantes distintos, frecuencias distintas y huecos sin avisar. Una <strong>ETL en Python</strong> lo descarga cada hora junto con los datos del MITECO, lo normaliza y calcula el índice de calidad del aire (AQI) de cada estación.',
-      'Con esos datos se entrenaron <strong>modelos LSTM</strong> que combinan contaminantes y meteorología para predecir el AQI. En la web (FastAPI, React y Leaflet) se puede bajar de España a provincia y municipio y ver el histórico, el tiempo y la predicción.',
+      'Visor de calidad del aire a escala nacional. El principal reto fue la integración de fuentes: cada comunidad autónoma publica sus estaciones con nomenclatura, frecuencia y lagunas propias. Una <strong>ETL en Python</strong> descarga cada hora estos datos y los del MITECO, los normaliza y calcula el índice de calidad del aire (AQI) por estación.',
+      'Sobre esa base se entrenaron <strong>modelos LSTM</strong> que combinan contaminantes y meteorología para predecir el AQI. La web (FastAPI, React y Leaflet) permite descender de escala nacional a provincial y municipal, con histórico, meteorología y predicción.',
     ],
     kpis: [
       { value: 'CC.AA. + MITECO', label: 'fuentes unificadas' },
@@ -79,7 +79,7 @@ export const PROJECTS: readonly Project[] = [
       { name: 'aire-3', alt: 'Panel municipal de Málaga con evolución del AQI y datos meteorológicos', caption: 'Municipio: detalle y meteorología' },
     ],
     context: [
-      'En España los datos de calidad del aire están repartidos: cada comunidad autónoma y el MITECO publican sus estaciones con formatos, frecuencias y nombres distintos. Para tener una vista nacional, y luego predecir, primero hay que unificarlo todo.',
+      'En España los datos de calidad del aire están repartidos: cada comunidad autónoma y el MITECO publican sus estaciones con formatos, frecuencias y nombres distintos. La vista nacional y la predicción exigen unificarlas primero.',
     ],
     approach: [
       { title: 'ETL', text: 'Descarga periódica de las fuentes autonómicas y del MITECO, normalización de contaminantes y estaciones y cálculo del AQI por estación.' },
@@ -106,10 +106,10 @@ export const PROJECTS: readonly Project[] = [
     icon: 'scan',
     featured: true,
     summary:
-      'Trabajo Fin de Grado realizado como prácticas en el IGN (Cátedra IGN y CNIG-UPM): detección automática de vehículos sobre la ortofoto del PNOA y estimación de hacia dónde apunta cada uno, con YOLO OBB seguido de una ResNet.',
+      'Trabajo Fin de Grado realizado como prácticas en el IGN (Cátedra IGN y CNIG-UPM): detección automática de vehículos sobre la ortofoto del PNOA y estimación de su orientación (acimut) con YOLO OBB seguido de una ResNet.',
     highlights: [
-      'Trabajo Fin de Grado realizado como prácticas en el IGN, dentro de la Cátedra IGN y CNIG-UPM. El reto era automatizar la detección de objetos sobre un producto fotogramétrico como la ortofoto del PNOA, y que de cada vehículo saliera también hacia dónde apunta (su acimut).',
-      'Son dos redes en cadena. <strong>YOLO con cajas orientadas (OBB)</strong> detecta cada vehículo en teselas de 512×512 px; después una <strong>ResNet</strong> recibe el recorte y predice el ángulo como seno y coseno. Al final la orientación se ajusta con las detecciones vecinas y la dirección de la vía.',
+      'Trabajo Fin de Grado realizado como prácticas en el IGN, dentro de la Cátedra IGN y CNIG-UPM. Objetivo: automatizar la detección de objetos sobre un producto fotogramétrico, la ortofoto del PNOA, y estimar además la orientación de cada vehículo (acimut).',
+      'Arquitectura de dos redes en cadena. <strong>YOLO con cajas orientadas (OBB)</strong> detecta cada vehículo en teselas de 512×512 px; después una <strong>ResNet</strong> recibe el recorte y predice el ángulo como seno y coseno. Un postprocesado ajusta la orientación con las detecciones vecinas y la dirección de la vía.',
     ],
     kpis: [
       { value: '0,992', label: 'mAP@50' },
@@ -124,18 +124,18 @@ export const PROJECTS: readonly Project[] = [
       { name: 'pnoa-3', alt: 'Ortofoto de un puente con un vehículo detectado y su ángulo de acimut', caption: 'Detección sobre puente' },
     ],
     context: [
-      'El PNOA cubre toda España con ortofoto de alta resolución. Localizar un vehículo en ella es relativamente sencillo; saber hacia dónde apunta, no tanto, y es justo lo que dice en qué sentido circula. Una caja alineada con los ejes no da esa información.',
+      'El PNOA cubre toda España con ortofoto de alta resolución. Localizar vehículos en ella es asequible; estimar su orientación, que indica el sentido de circulación, es más complejo. Una caja alineada con los ejes no aporta esa información.',
     ],
     approach: [
       { title: 'Dataset', text: '8.000 teselas PNOA de 512×512 px descargadas vía WMS y anotadas con cajas orientadas.' },
-      { title: 'Detección', text: 'YOLO con cajas orientadas (OBB): cada vehículo sale con su rectángulo girado, no con una caja recta.' },
+      { title: 'Detección', text: 'YOLO con cajas orientadas (OBB): cada vehículo se delimita con un rectángulo rotado en lugar de una caja alineada con los ejes.' },
       { title: 'Acimut', text: 'Cada detección se recorta y pasa a una ResNet que predice el ángulo como seno y coseno, para evitar el salto entre 0° y 360°.' },
       { title: 'Ajuste final', text: 'Votación entre detecciones cercanas y uso de la dirección de la vía para corregir la orientación.' },
     ],
     results: [
       'mAP@50 = 0,992 y mAP@50-95 = 0,857 en detección.',
       'Error absoluto medio de 5,11° en la estimación de acimut.',
-      'Hecho como prácticas en el IGN, dentro de la Cátedra IGN y CNIG-UPM.',
+      'Realizado como prácticas en el IGN, dentro de la Cátedra IGN y CNIG-UPM.',
     ],
   },
   {
@@ -148,7 +148,7 @@ export const PROJECTS: readonly Project[] = [
     summary:
       'Búsqueda de anomalías en la migración entre los 3.109 condados de EE. UU. de 2011 a 2022, comparando autoencoders, una Graph Neural Network, LSTM y XGBoost.',
     highlights: [
-      'Migración entre los <strong>3.109 condados de EE. UU. de 2011 a 2022</strong>: 296.749 flujos sacados de los registros fiscales del IRS. El objetivo era encontrar los años y lugares en los que la migración se salió de lo esperable.',
+      'Migración entre los <strong>3.109 condados de EE. UU. de 2011 a 2022</strong>: 296.749 flujos procedentes de los registros fiscales del IRS. Objetivo: identificar los años y condados en los que la migración se desvió de lo esperado.',
       'Se compararon cuatro enfoques: <strong>autoencoders</strong>, un modelo gravitacional con <strong>Graph Neural Network</strong>, LSTM con ventanas de 3 años y XGBoost. Los modelos señalaron el huracán Harvey (2017) y la COVID-19, con 4,8 veces más anomalías en 2020.',
     ],
     kpis: [
@@ -160,7 +160,7 @@ export const PROJECTS: readonly Project[] = [
     links: [],
     images: [{ name: 'migracion-eeuu', alt: 'Mapa de EE.UU. por condados clasificados según su indicador de ganancia o salida migratoria', caption: 'Clústeres de ganancia y salida migratoria por condado' }],
     context: [
-      'Los flujos entre condados forman un grafo dirigido y con pesos que cambia cada año. Para distinguir una anomalía de una simple tendencia hace falta un modelo que tenga en cuenta a la vez la parte espacial y la temporal.',
+      'Los flujos entre condados forman un grafo dirigido y con pesos que cambia cada año. Distinguir una anomalía de una tendencia exige modelar de forma conjunta la dimensión espacial y la temporal.',
     ],
     approach: [
       { title: 'Datos', text: '296.749 flujos origen-destino del IRS entre 3.109 condados en 11 periodos, enriquecidos con variables del Census Bureau.' },
@@ -171,7 +171,7 @@ export const PROJECTS: readonly Project[] = [
     results: [
       'Anomalías por encima del umbral del 1 % que coinciden con el huracán Harvey (2017).',
       '4,8 veces más anomalías en 2020, por el efecto de la COVID-19 en la migración.',
-      'Los modelos detectan sucesos reales sin habérselos indicado.',
+      'Los modelos identifican sucesos reales sin etiquetado previo.',
     ],
   },
   {
@@ -182,7 +182,7 @@ export const PROJECTS: readonly Project[] = [
     icon: 'car',
     featured: false,
     summary:
-      'Cruce de datos de tráfico y parquímetros por barrio para ver dónde falta o sobra aparcamiento, con mapas de calor y propuestas de movilidad.',
+      'Cruce de datos de tráfico y parquímetros por barrio para identificar déficit y exceso de oferta de aparcamiento, con mapas de calor y propuestas de movilidad.',
     highlights: [],
     kpis: [],
     tags: ['Python', 'ArcGIS', 'Análisis espacial', 'LISA'],
