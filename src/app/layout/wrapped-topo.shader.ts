@@ -143,7 +143,7 @@ void main() {
 export interface FondoParams {
   bands: number; wmin: number; edge: number; flow: number; presence: number; detail: number;
   scale: number; warp: number; stretch: number; angle: number; contrast: number; dark: number; light: number; sheen: number;
-  speed: number; mask: number; maskY: number; grain: number;
+  sat: number; speed: number; mask: number; maskY: number; grain: number;
   react: number; ripAmp: number; ripAttack: number; ripDur: number; ripSpeed: number; tactilMovil: boolean;
   bg: string; c0: string; c1: string; c2: string; c3: string; c4: string;
 }
@@ -165,7 +165,7 @@ export const temaActual = (): string => {
 export const FONDO_DEFAULTS: FondoParams = {
   bands: 1.5, wmin: 0.07, edge: 0.28, flow: 0.03, presence: 0.35, detail: 0.05,
   scale: 0.3, warp: 0.6, stretch: 1.5, angle: 0.35, contrast: 1.0, dark: 1.2, light: 1.0, sheen: 0.06,
-  speed: 0.18, mask: 0.72, maskY: 0.5, grain: 0.012,
+  sat: 0.55, speed: 0.18, mask: 0.72, maskY: 0.5, grain: 0.012,
   react: 0.6, ripAmp: 0.6, ripAttack: 1.2, ripDur: 3.6, ripSpeed: 0.45, tactilMovil: false,
   ...FONDO_TEMAS['azul'],
 };
@@ -179,6 +179,29 @@ function rgb(hex: string): [number, number, number] {
   if (!m) return [0, 0, 0];
   const n = parseInt(m[1], 16);
   return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+}
+
+/**
+ * Baja la saturación conservando tono y luminosidad: en OKLab escala (a, b) hacia 0 (cartesiano,
+ * sin pasar por ángulo de tono, así no hay deriva de matiz). k = 1 deja el color igual.
+ */
+function sobrio([r, g, b]: [number, number, number], k: number): [number, number, number] {
+  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [R, G, B] = [lin(r), lin(g), lin(b)];
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+  const A = (1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s) * k;
+  const Bb = (0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s) * k;
+  const l2 = (L + 0.3963377774 * A + 0.2158037573 * Bb) ** 3;
+  const m2 = (L - 0.1055613458 * A - 0.0638541728 * Bb) ** 3;
+  const s2 = (L - 0.0894841775 * A - 1.2914855480 * Bb) ** 3;
+  const out = [4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2,
+    -1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2,
+    -0.0041960863 * l2 - 0.7034186147 * m2 + 1.7076147010 * s2];
+  const gam = (v: number) => Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(Math.max(v, 0), 1 / 2.4) - 0.055));
+  return [gam(out[0]), gam(out[1]), gam(out[2])];
 }
 
 export interface FondoRender {
@@ -245,7 +268,7 @@ export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: 
     const f: (keyof FondoParams)[] = ['bands', 'wmin', 'edge', 'flow', 'presence', 'detail', 'scale', 'warp', 'stretch', 'angle', 'contrast', 'dark', 'light', 'sheen', 'mask', 'maskY', 'grain', 'ripAttack', 'ripDur', 'ripSpeed'];
     for (const k of f) gl.uniform1f(U('u_' + k), P[k] as number);
     gl.uniform1f(U('u_ripAmp'), ondaPermitida() ? P.ripAmp : 0);
-    for (const k of ['bg', 'c0', 'c1', 'c2', 'c3', 'c4'] as const) gl.uniform3fv(U('u_' + k), rgb(P[k]));
+    for (const k of ['bg', 'c0', 'c1', 'c2', 'c3', 'c4'] as const) gl.uniform3fv(U('u_' + k), sobrio(rgb(P[k]), P.sat));
   };
   aplicar();
   const barajar = () => gl.uniform2f(U('u_seed'), Math.random() * 40 - 20, Math.random() * 40 - 20);
