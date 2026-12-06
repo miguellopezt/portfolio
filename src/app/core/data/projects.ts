@@ -12,7 +12,7 @@ export const PROJECTS: readonly Project[] = [
       'Inteligencia inmobiliaria abierta para Madrid: cruza más de 10 fuentes públicas por edificio, predice el precio con XGBoost en menos de 50 ms, simula reformas con su rentabilidad e incluye un asistente con LLM.',
     highlights: [
       'Una web para estimar el precio de una vivienda en Madrid. Eliges un edificio en el mapa, metes las características del piso y el modelo devuelve una valoración. También puedes simular una reforma y ver si sale rentable, o preguntar a un asistente con LLM que tiene los datos de ese edificio.',
-      'Lo difícil no fue el modelo, fue cruzar las fuentes. Catastro va por edificio, el INE por sección censal, el ruido y la contaminación por zonas del Ayuntamiento y los precios por barrio. Juntar <strong>más de 10 fuentes</strong> a nivel de edificio para sacar <strong>más de 30 variables</strong> llevó bastante más que entrenar XGBoost. A cambio, como quedan precalculadas, cada predicción tarda menos de 50 ms.',
+      'La mayor parte del trabajo estuvo en cruzar las fuentes. Catastro va por edificio, el INE por sección censal, el ruido y la contaminación por zonas del Ayuntamiento y los precios por barrio. Juntar <strong>más de 10 fuentes</strong> a nivel de edificio para sacar <strong>más de 30 variables</strong> llevó bastante más que entrenar XGBoost. A cambio, como quedan precalculadas, cada predicción tarda menos de 50 ms.',
     ],
     kpis: [
       { value: '70K+', label: 'registros catastrales' },
@@ -63,7 +63,7 @@ export const PROJECTS: readonly Project[] = [
     summary:
       'Mapa de la calidad del aire en España con datos en tiempo real de las comunidades autónomas y el MITECO, histórico, meteorología y predicción con LSTM por estación.',
     highlights: [
-      'Un mapa de la calidad del aire en España. Lo que más trabajo dio fue lo menos vistoso: cada comunidad autónoma publica sus estaciones a su manera, con nombres de contaminantes distintos, frecuencias distintas y huecos sin avisar. Una <strong>ETL en Python</strong> lo descarga cada hora junto con los datos del MITECO, lo normaliza y calcula el índice de calidad del aire (AQI) de cada estación. Sin esa capa no habría mapa nacional.',
+      'Un mapa de la calidad del aire en España. La mayor parte del trabajo estuvo en la integración de fuentes: cada comunidad autónoma publica sus estaciones a su manera, con nombres de contaminantes distintos, frecuencias distintas y huecos sin avisar. Una <strong>ETL en Python</strong> lo descarga cada hora junto con los datos del MITECO, lo normaliza y calcula el índice de calidad del aire (AQI) de cada estación.',
       'Con esos datos se entrenaron <strong>modelos LSTM</strong> que combinan contaminantes y meteorología para predecir el AQI. En la web (FastAPI, React y Leaflet) se puede bajar de España a provincia y municipio y ver el histórico, el tiempo y la predicción.',
     ],
     kpis: [
