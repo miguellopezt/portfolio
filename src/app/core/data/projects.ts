@@ -4,8 +4,8 @@ export const PROJECTS: readonly Project[] = [
   {
     slug: 'gradientestate',
     title: 'GradientEstate',
-    kicker: 'Valoración de vivienda · ETL · XGBoost · Web en producción',
-    status: 'Producción',
+    kicker: 'Valoración de vivienda · ETL · XGBoost · Web en servicio',
+    status: 'En servicio',
     icon: 'home',
     featured: true,
     summary:
@@ -47,7 +47,7 @@ export const PROJECTS: readonly Project[] = [
       { name: 'Infraestructura', items: ['Oracle Cloud (Ampere A1)', 'Nginx proxy inverso', 'Uvicorn + systemd'] },
     ],
     results: [
-      'En producción y de acceso abierto en gradientestate.com.',
+      'En servicio y de acceso abierto en gradientestate.com.',
       'Menos de 50 ms por predicción con variables precalculadas.',
       'Más de 70.000 registros catastrales consultables sobre el mapa.',
       'Simulación de reformas con rentabilidad estimada y asistente LLM en streaming.',
@@ -101,15 +101,16 @@ export const PROJECTS: readonly Project[] = [
   {
     slug: 'cnn-multitarea-pnoa',
     title: 'Vehículos y acimut en ortofoto PNOA',
-    kicker: 'Visión por computador · YOLO OBB · ResNet · TFG',
+    kicker: 'Visión por computador · YOLO OBB · ResNet · TFG · JIIDE 2026',
     status: 'TFG',
     icon: 'scan',
     featured: true,
     summary:
-      'Trabajo Fin de Grado realizado como prácticas en el IGN (Cátedra IGN y CNIG-UPM): detección automática de vehículos sobre la ortofoto del PNOA y estimación de su orientación (acimut) con YOLO OBB seguido de una ResNet.',
+      'Trabajo Fin de Grado realizado como prácticas en el IGN (Cátedra IGN y CNIG-UPM): detección automática de vehículos sobre la ortofoto del PNOA y estimación de su orientación (acimut) con YOLO OBB seguido de una ResNet. Presentado en las JIIDE 2026 (Oporto).',
     highlights: [
       'Trabajo Fin de Grado realizado como prácticas en el IGN, dentro de la Cátedra IGN y CNIG-UPM. Objetivo: automatizar la detección de objetos sobre un producto fotogramétrico, la ortofoto del PNOA, y estimar además la orientación de cada vehículo (acimut).',
       'Arquitectura de dos redes en cadena. <strong>YOLO con cajas orientadas (OBB)</strong> detecta cada vehículo en teselas de 512×512 px; después una <strong>ResNet</strong> recibe el recorte y predice el ángulo como seno y coseno. Un postprocesado ajusta la orientación con las detecciones vecinas y la dirección de la vía.',
+      'Defendido en la UPM y presentado en las <strong>JIIDE 2026</strong> (Jornadas Ibéricas de Infraestructuras de Datos Espaciales, Oporto) ante el IGN y el CNIG, universidades y empresas del sector.',
     ],
     kpis: [
       { value: '0,992', label: 'mAP@50' },
@@ -117,7 +118,9 @@ export const PROJECTS: readonly Project[] = [
       { value: '5,11°', label: 'MAE de acimut' },
     ],
     tags: ['PyTorch', 'YOLO OBB', 'ResNet', 'Regresión angular', 'PNOA · WMS', 'Visión por computador'],
-    links: [],
+    links: [
+      { label: 'Memoria del TFG', url: 'https://lnkd.in/p/e6F5zjCm', kind: 'story' },
+    ],
     images: [
       { name: 'pnoa-1', alt: 'Ortofoto de una autovía con vehículos detectados mediante cajas orientadas y flechas de acimut', caption: 'Detección orientada y acimut en autovía' },
       { name: 'pnoa-2', alt: 'Ortofoto con varios carriles y vehículos detectados con su orientación estimada', caption: 'Múltiples carriles y sentidos' },
@@ -136,6 +139,7 @@ export const PROJECTS: readonly Project[] = [
       'mAP@50 = 0,992 y mAP@50-95 = 0,857 en detección.',
       'Error absoluto medio de 5,11° en la estimación de acimut.',
       'Realizado como prácticas en el IGN, dentro de la Cátedra IGN y CNIG-UPM.',
+      'Presentado en las JIIDE 2026 (Oporto), organizadas por el IGN-CNIG y la Direção-Geral do Território.',
     ],
   },
   {

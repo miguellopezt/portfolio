@@ -17,7 +17,7 @@ export const PROFILE = {
   availability: 'Ingeniero geoespacial · Abierto a prácticas y empleo',
   focus: [] as readonly string[],
   lead:
-    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Sistemas de datos end-to-end, del dato en bruto al servicio desplegado, con justificación de negocio. Dos de ellos están en producción y son de acceso público.',
+    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Sistemas de datos end-to-end, del dato en bruto al servicio desplegado, con justificación de negocio. Dos de ellos están en servicio y son de acceso público.',
   description:
     'Ingeniero en Tecnologías de la Información Geoespacial (UPM), cursando el Máster en Analítica de Negocio y Big Data (UAH). Sistemas de datos completos con ETL, Machine Learning y Deep Learning, cloud y agentes de IA, con especialidad en datos geoespaciales.',
 } as const;
@@ -48,7 +48,7 @@ export const PILARES = {
     'Cada sistema se justifica sobre cuatro pilares, negocio, TIC, datos y análisis, con la escala de madurez del Máster en Analítica de Negocio y Big Data. El listón es el nivel crítico, el más exigente. Así queda aplicado a GradientEstate.',
   items: [
     { title: 'Negocio', icon: 'users', text: 'Para quién existe: particulares que compran o venden sin acceso a una tasación, pequeños inversores que evalúan zonas y reformas rentables, y la administración en el análisis territorial de la vivienda.' },
-    { title: 'TIC', icon: 'server', text: 'Servicio en producción en Oracle Cloud, con FastAPI tras Nginx, React y MapLibre en el cliente y systemd para el arranque automático. Cada predicción se resuelve en menos de 50 ms, con el contexto del edificio precalculado.' },
+    { title: 'TIC', icon: 'server', text: 'Servicio en Oracle Cloud, con FastAPI tras Nginx, React y MapLibre en el cliente y systemd para el arranque automático. Cada predicción se resuelve en menos de 50 ms, con el contexto del edificio precalculado.' },
     { title: 'Datos', icon: 'database', text: 'Más de 10 fuentes públicas integradas a nivel de edificio, cada una con su escala: Catastro, INE, ruido, NO₂, transporte y precios por barrio. Es la capa que más tiempo consume y la que condiciona todo lo demás.' },
     { title: 'Análisis', icon: 'chart', text: 'XGBoost con 31 variables, con variables espaciales de diseño propio (estaciones a menos de 400 m, crecimiento de renta y precio por zona). Se evalúa la precisión y, sobre todo, la decisión que habilita.' },
   ],
@@ -171,8 +171,8 @@ export const TIMELINE: readonly TimelineItem[] = [
     date: 'Prácticas · TFG',
     title: 'Prácticas en el IGN: detección de vehículos en ortofoto PNOA',
     org: 'Instituto Geográfico Nacional · Cátedra IGN y CNIG-UPM',
-    text: 'Detección automática de vehículos sobre ortofoto con YOLO OBB y un regresor ResNet que estima su orientación, entrenados con 8.000 teselas del PNOA.',
-    chips: ['mAP@50 0,992', 'MAE 5,11°'],
+    text: 'Detección automática de vehículos sobre ortofoto con YOLO OBB y un regresor ResNet que estima su orientación, entrenados con 8.000 teselas del PNOA. Defendido en la UPM y presentado en las JIIDE 2026 (Oporto).',
+    chips: ['mAP@50 0,992', 'MAE 5,11°', 'JIIDE 2026'],
   },
 ];
 

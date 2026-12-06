@@ -19,7 +19,7 @@ import { ProjectGallery } from '../../shared/project-gallery';
         <header class="case-hero container">
           <a class="back" routerLink="/" fragment="proyectos" appReveal><app-icon name="arrowLeft" /> Todos los proyectos</a>
           <div class="project-index" appReveal [revealIndex]="1">
-            <b>{{ p.status === 'Producción' ? 'En producción' : p.status }}</b>
+            <b>{{ p.status }}</b>
             <span>{{ p.kicker }}</span>
           </div>
           <h1 class="case-title" appReveal [revealIndex]="1">{{ p.title }}</h1>

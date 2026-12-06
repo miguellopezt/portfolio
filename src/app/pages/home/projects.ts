@@ -16,7 +16,7 @@ import { ProjectGallery } from '../../shared/project-gallery';
       <div class="container">
         <header class="section-head" appReveal>
           <h2 class="section-title" id="proyectos-title">Proyectos</h2>
-          <p class="section-lead">Los tres de mayor alcance. Dos en producción y de acceso público; el tercero es el TFG.</p>
+          <p class="section-lead">Los tres de mayor alcance. Dos en servicio y de acceso público; el tercero, el TFG presentado en las JIIDE 2026.</p>
         </header>
 
         <div class="projects">
@@ -24,8 +24,7 @@ import { ProjectGallery } from '../../shared/project-gallery';
             <article class="project" [attr.aria-labelledby]="'p-' + p.slug">
               <div class="project-info">
                 <div class="project-index" appReveal>
-                  @if (p.status === 'Producción') { <span class="badge-live">En producción</span> }
-                  @else if (p.status === 'En servicio') { <span class="badge-live">En servicio</span> }
+                  @if (p.status === 'En servicio') { <span class="badge-live">En servicio</span> }
                   @else { <span class="chip">{{ p.status }}</span> }
                 </div>
                 <h3 [id]="'p-' + p.slug" appReveal [revealIndex]="1">{{ p.title }}</h3>
