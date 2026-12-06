@@ -6,38 +6,38 @@ export const PROFILE = {
   name: 'Miguel Alessandro López Tamagno',
   shortName: 'Miguel López Tamagno',
   initials: 'ML',
-  role: 'Datos geoespaciales · Machine Learning · Aplicaciones web',
-  jobTitle: 'Spatial Data Engineer',
+  role: 'Datos · Machine Learning y Deep Learning · Sistemas full-stack',
+  jobTitle: 'Ingeniero de datos y Machine Learning',
   location: 'Madrid',
   coords: '40.4555° N · 3.4697° W',
   email: 'miguellopeztamagno@gmail.com',
   cv: 'data/cv_miguellopez.pdf',
   linkedin: 'https://www.linkedin.com/in/miguel-alessandro-lopez/',
   github: 'https://github.com/miguellopezt',
-  availability: 'Ingeniero geoespacial · Buscando prácticas',
+  availability: 'Ingeniero geoespacial · Abierto a prácticas y empleo',
   focus: [] as readonly string[],
   lead:
-    'Soy ingeniero en Tecnologías de la Información Geoespacial por la UPM y curso el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Hago proyectos completos con datos espaciales: la ETL que recoge y cruza las fuentes, el modelo que saca algo útil de ellas y la aplicación web donde se usa. Dos de ellos están en producción.',
+    'Soy ingeniero en Tecnologías de la Información Geoespacial por la UPM y estoy cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Me gusta hacer los proyectos enteros: la ETL que junta fuentes que nunca se pensaron para ir juntas, el modelo, la API, la web y el servidor donde corre todo. Dos siguen en producción y se pueden abrir ahora mismo.',
   description:
-    'Ingeniero en Tecnologías de la Información Geoespacial (UPM), cursando el Máster en Big Data (UAH). ETL con datos espaciales, Machine Learning, visión por computador y aplicaciones web en producción.',
+    'Ingeniero en Tecnologías de la Información Geoespacial (UPM), cursando el Máster en Analítica de Negocio y Big Data (UAH). Sistemas de datos completos: ETL, Machine Learning y Deep Learning, API, frontend y despliegue, con experiencia en datos geoespaciales.',
 } as const;
 
 export const HERO_METRICS: readonly (Kpi & { source: string })[] = [
   { value: '70K+', label: 'registros catastrales consultables en la web de valoración', source: 'GradientEstate' },
   { value: '<50 ms', label: 'por cada predicción del modelo de precios', source: 'GradientEstate · XGBoost' },
   { value: '0,992', label: 'mAP@50 detectando vehículos en ortofoto PNOA', source: 'TFG · YOLO OBB' },
-  { value: '3.109', label: 'condados de EE. UU. en el análisis de migración', source: 'GNN · LSTM · XGBoost' },
+  { value: '5,11°', label: 'de error medio al estimar hacia dónde apunta cada vehículo', source: 'TFG · ResNet' },
 ];
 
 export const ABOUT = {
   paragraphs: [
-    'Lo que más me interesa son los problemas en los que la ubicación cambia el resultado: el precio de un piso, la calidad del aire en una estación o la orientación de un coche en una foto aérea. Casi siempre empiezan igual: datos públicos repartidos en formatos y escalas distintas que hay que limpiar y cruzar antes de poder modelar nada.',
-    'Trabajo sobre todo en Python. Para los datos uso GeoPandas, PostGIS y ETL propias; para modelar, XGBoost si el problema es tabular, LSTM para series temporales y PyTorch para visión y grafos. Cuando el proyecto lo pide, hago la API con FastAPI, el frontend con React y MapLibre, y lo despliego en un servidor de Oracle Cloud con Nginx.',
-    'Me gradué en Ingeniería en Tecnologías de la Información Geoespacial en la UPM, con el TFG en la Cátedra IGN y CNIG. Ahora curso el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá y busco prácticas en ingeniería de datos, GIS o Machine Learning.',
+    'Trabajo con datos de todo tipo, pero donde me muevo con más soltura es en los que llevan coordenadas. La ubicación cambia el precio de un piso, el aire que se respira junto a una estación o el sentido en que circula un coche visto desde un avión. Y casi nunca llega sola: hay que cruzarla con Catastro, con el INE o con una serie meteorológica que otro organismo publicó en otro formato y a otra escala.',
+    'Casi todo lo hago en Python. GeoPandas y PostGIS para preparar los datos, XGBoost si el problema es tabular, LSTM para series temporales y PyTorch para visión y grafos. Me interesa que lo que entreno acabe usándose, así que suelo terminar montando la API con FastAPI, el frontend con React y MapLibre y el despliegue en mi propio servidor de Oracle Cloud, detrás de Nginx.',
+    'Me gradué en Ingeniería en Tecnologías de la Información Geoespacial en la UPM. El TFG lo hice como prácticas en el IGN, dentro de la Cátedra IGN y CNIG: detección automática de vehículos sobre la ortofoto del PNOA. Ahora curso el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá y busco prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio.',
   ],
   quoteLabel: 'Cómo trabajo',
   quote:
-    'Lo que más condiciona un modelo predictivo es el dataset de entrenamiento: qué variables entran, cómo se tratan, cómo interactúan y qué aporta cada una a la variable objetivo. Es la parte que más tiempo me lleva y la que menos se ve.',
+    'Lo que más condiciona un modelo es el dataset: qué variables entran, cómo se tratan, cómo interactúan y qué aporta cada una a la variable objetivo. Es la parte que más tiempo me lleva y la que menos se ve en una demo.',
   sectors: ['Vivienda', 'Medio ambiente', 'Urbanismo', 'Agricultura', 'Demografía', 'Movilidad'],
 };
 
@@ -145,10 +145,10 @@ export const TIMELINE: readonly TimelineItem[] = [
     chips: ['Graduado', 'SIG', 'IDE', 'Big Data'],
   },
   {
-    date: 'TFG',
-    title: 'Detección de vehículos y acimut en ortofoto PNOA',
-    org: 'Cátedra IGN y CNIG · UPM',
-    text: 'YOLO OBB más un regresor ResNet sobre 8.000 teselas del PNOA para localizar vehículos y estimar su orientación.',
+    date: 'Prácticas · TFG',
+    title: 'Prácticas en el IGN: detección de vehículos en ortofoto PNOA',
+    org: 'Instituto Geográfico Nacional · Cátedra IGN y CNIG-UPM',
+    text: 'Detección automática de vehículos sobre ortofoto con YOLO OBB y un regresor ResNet que estima su orientación, entrenados con 8.000 teselas del PNOA.',
     chips: ['mAP@50 0,992', 'MAE 5,11°'],
   },
 ];

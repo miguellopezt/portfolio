@@ -12,7 +12,7 @@ export const PROJECTS: readonly Project[] = [
       'Web para estimar el precio de una vivienda en Madrid. Cruza más de 10 fuentes públicas por edificio, predice con XGBoost en menos de 50 ms, simula reformas con su rentabilidad e incluye un asistente con LLM.',
     highlights: [
       'Una web para estimar el precio de una vivienda en Madrid. Eliges un edificio en el mapa, metes las características del piso y el modelo devuelve una valoración. También puedes simular una reforma y ver si sale rentable, o preguntar a un asistente con LLM que tiene los datos de ese edificio.',
-      'La parte difícil fue el dataset: crucé <strong>más de 10 fuentes</strong> (Catastro, INE, ruido, NO₂, transporte y precios de portales) para calcular <strong>más de 30 variables por edificio</strong>. Como están precalculadas, cada predicción tarda menos de 50 ms.',
+      'Lo difícil no fue el modelo, fue cruzar las fuentes. Catastro va por edificio, el INE por sección censal, el ruido y la contaminación por zonas del Ayuntamiento y los precios por barrio. Juntar <strong>más de 10 fuentes</strong> a nivel de edificio para sacar <strong>más de 30 variables</strong> me llevó bastante más que entrenar XGBoost. A cambio, como quedan precalculadas, cada predicción tarda menos de 50 ms.',
     ],
     kpis: [
       { value: '70K+', label: 'registros catastrales' },
@@ -63,7 +63,7 @@ export const PROJECTS: readonly Project[] = [
     summary:
       'Mapa de la calidad del aire en España con datos en tiempo real de las comunidades autónomas y el MITECO, histórico, meteorología y predicción con LSTM por estación.',
     highlights: [
-      'Un mapa de la calidad del aire en España. Cada comunidad autónoma y el MITECO publican sus estaciones en formatos distintos; una <strong>ETL en Python</strong> las descarga, las normaliza y calcula el índice de calidad del aire (AQI) de cada estación.',
+      'Un mapa de la calidad del aire en España. Lo que más trabajo dio fue lo menos vistoso: cada comunidad autónoma publica sus estaciones a su manera, con nombres de contaminantes distintos, frecuencias distintas y huecos sin avisar. Una <strong>ETL en Python</strong> lo descarga cada hora junto con los datos del MITECO, lo normaliza y calcula el índice de calidad del aire (AQI) de cada estación. Sin esa capa no habría mapa nacional.',
       'Con esos datos entrené <strong>modelos LSTM</strong> que combinan contaminantes y meteorología para predecir el AQI. En la web (FastAPI, React y Leaflet) se puede bajar de España a provincia y municipio y ver el histórico, el tiempo y la predicción.',
     ],
     kpis: [
@@ -79,7 +79,7 @@ export const PROJECTS: readonly Project[] = [
       { name: 'aire-3', alt: 'Panel municipal de Málaga con evolución del AQI y datos meteorológicos', caption: 'Municipio: detalle y meteorología' },
     ],
     context: [
-      'En España los datos de calidad del aire están repartidos: cada comunidad autónoma y el MITECO publican sus estaciones con formatos, frecuencias y nombres distintos. Para tener una vista nacional, y además predecir, primero hay que unificarlo todo.',
+      'En España los datos de calidad del aire están repartidos: cada comunidad autónoma y el MITECO publican sus estaciones con formatos, frecuencias y nombres distintos. Para tener una vista nacional, y luego predecir, primero hay que unificarlo todo.',
     ],
     approach: [
       { title: 'ETL', text: 'Descarga periódica de las fuentes autonómicas y del MITECO, normalización de contaminantes y estaciones y cálculo del AQI por estación.' },
@@ -106,9 +106,9 @@ export const PROJECTS: readonly Project[] = [
     icon: 'scan',
     featured: true,
     summary:
-      'Mi Trabajo Fin de Grado en la Cátedra IGN y CNIG-UPM: detectar vehículos en ortofotos del PNOA y estimar hacia dónde apuntan, con YOLO OBB seguido de una ResNet.',
+      'Mi Trabajo Fin de Grado, hecho como prácticas en el IGN (Cátedra IGN y CNIG-UPM): detección automática de vehículos sobre la ortofoto del PNOA y estimación de hacia dónde apunta cada uno, con YOLO OBB seguido de una ResNet.',
     highlights: [
-      'Mi Trabajo Fin de Grado, dentro de la Cátedra IGN y CNIG-UPM: detectar vehículos en las ortofotos del PNOA y estimar hacia dónde apunta cada uno (su acimut).',
+      'Mi Trabajo Fin de Grado, hecho como prácticas en el IGN dentro de la Cátedra IGN y CNIG-UPM. Lo que más me interesaba era automatizar la detección de objetos sobre un producto fotogramétrico como la ortofoto del PNOA, y que de cada vehículo saliera también hacia dónde apunta (su acimut).',
       'Son dos redes en cadena. <strong>YOLO con cajas orientadas (OBB)</strong> detecta cada vehículo en teselas de 512×512 px; después una <strong>ResNet</strong> recibe el recorte y predice el ángulo como seno y coseno. Al final la orientación se ajusta con las detecciones vecinas y la dirección de la vía.',
     ],
     kpis: [
@@ -135,7 +135,7 @@ export const PROJECTS: readonly Project[] = [
     results: [
       'mAP@50 = 0,992 y mAP@50-95 = 0,857 en detección.',
       'Error absoluto medio de 5,11° en la estimación de acimut.',
-      'Trabajo dentro de la Cátedra IGN y CNIG-UPM.',
+      'Hecho como prácticas en el IGN, dentro de la Cátedra IGN y CNIG-UPM.',
     ],
   },
   {
@@ -144,7 +144,7 @@ export const PROJECTS: readonly Project[] = [
     kicker: 'Detección de anomalías · GNN · LSTM · XGBoost',
     status: 'Académico',
     icon: 'globe',
-    featured: true,
+    featured: false,
     summary:
       'Búsqueda de anomalías en la migración entre los 3.109 condados de EE. UU. de 2011 a 2022, comparando autoencoders, una Graph Neural Network, LSTM y XGBoost.',
     highlights: [
