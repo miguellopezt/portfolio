@@ -35,7 +35,9 @@ function noise3(x: number, y: number, z: number) {
 }
 
 /**
- * Fondo de isolíneas topográficas. Campo escalar = fBm de Perlin 3D (z = tiempo)
+ * Fondo topográfico. Primero intenta el shader WebGL (wrapped-topo.shader.ts: cuencas con anillos
+ * que salen despacio, rampa teal apagada; sin reacción en móvil). Si no hay WebGL, isolíneas en
+ * Canvas 2D como antes: Campo escalar = fBm de Perlin 3D (z = tiempo)
  * + una "colina" gaussiana bajo el cursor; las curvas se extraen con marching squares.
  * Se pausa fuera del hero, con la pestaña oculta y con movimiento reducido (frame estático).
  */
@@ -56,10 +58,38 @@ export class TopoBackground {
 
   private start(): void {
     const canvas = this.canvas().nativeElement;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
     const win = window;
     const root = document.documentElement;
+
+    // Opacidad al hacer scroll (la usa #topo en styles.css), común a ambos motores
+    const onScroll = () => {
+      const k = Math.min(1, win.scrollY / (win.innerHeight * 0.9));
+      root.style.setProperty('--topo-opacity', (1 - k * 0.7).toFixed(3));
+    };
+    onScroll();
+    win.addEventListener('scroll', onScroll, { passive: true });
+    this.destroyRef.onDestroy(() => win.removeEventListener('scroll', onScroll));
+
+    // El shader va en un chunk aparte (fuera del bundle inicial); se carga tras el primer pintado
+    let vivo = true;
+    this.destroyRef.onDestroy(() => (vivo = false));
+    import('./wrapped-topo.shader')
+      .then(({ FONDO_DEFAULTS, crearFondo }) => {
+        if (!vivo) return;
+        const gl = crearFondo(canvas, FONDO_DEFAULTS, {
+          pausa: () => win.scrollY > win.innerHeight * 1.2,   // fuera del hero no gasta GPU
+          estatico: this.motion.reduced(),
+        });
+        if (gl) this.destroyRef.onDestroy(() => gl.stop());
+        else this.start2d(canvas, win);
+      })
+      .catch(() => vivo && this.start2d(canvas, win));
+  }
+
+  /** Respaldo sin WebGL: isolíneas con marching squares sobre fBm de Perlin. */
+  private start2d(canvas: HTMLCanvasElement, win: Window): void {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
     const LEVELS = 14;
     const MAJOR_EVERY = 5;
@@ -155,10 +185,6 @@ export class TopoBackground {
       draw();
     };
 
-    const onScroll = () => {
-      const k = Math.min(1, win.scrollY / (H * 0.9));
-      root.style.setProperty('--topo-opacity', (1 - k * 0.7).toFixed(3));
-    };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       mouse.tx = e.clientX; mouse.ty = e.clientY; mouse.ts = 1;
@@ -167,9 +193,7 @@ export class TopoBackground {
     const onLeave = () => (mouse.ts = 0);
 
     resize();
-    onScroll();
     win.addEventListener('resize', resize, { passive: true });
-    win.addEventListener('scroll', onScroll, { passive: true });
     if (!this.motion.reduced()) {
       win.addEventListener('pointermove', onMove, { passive: true });
       document.addEventListener('pointerleave', onLeave);
@@ -179,7 +203,6 @@ export class TopoBackground {
     this.destroyRef.onDestroy(() => {
       cancelAnimationFrame(raf);
       win.removeEventListener('resize', resize);
-      win.removeEventListener('scroll', onScroll);
       win.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
     });

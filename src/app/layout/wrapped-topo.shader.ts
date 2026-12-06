@@ -1,0 +1,288 @@
+/* Fondo topográfico (WebGL), reconstrucción del fondo de Spotify Wrapped Party adaptada a la paleta
+   teal del portfolio. Mapa de alturas con 3 cuencas gaussianas que derivan despacio + pendiente +
+   warp de baja frecuencia; las curvas de nivel se colorean con una rampa de 5 paradas en vaivén
+   (coseno, sin aristas) y los anillos salen despacio de cada cuenca. Mismo motor que el Hub. */
+
+export const FONDO_VERT = `attribute vec2 a_pos; void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+
+export const FONDO_FRAG = `precision highp float;
+uniform float u_time;      // deriva lenta (escalada por speed)
+uniform float u_clock;     // segundos reales: flujo y respiración
+uniform vec2  u_res;
+uniform vec2  u_mouse;     // 0..1, origen abajo-izquierda
+uniform float u_react;     // 0 en móvil
+uniform vec3  u_ripple;    // x, y (0..1), edad en s (0 = sin onda)
+uniform float u_ripAmp, u_ripAttack, u_ripDur, u_ripSpeed, u_ripEchoes, u_ripLag, u_ripDecay, u_ripChop, u_ripSwell;
+uniform float u_breathe, u_breathePer;
+uniform float u_scale, u_bands, u_warp, u_wellR, u_depth, u_tilt, u_flow, u_soft, u_fringe;
+uniform float u_mask, u_maskY, u_grain;
+uniform vec3  u_bg, u_c0, u_c1, u_c2, u_c3, u_c4;
+
+// Simplex 2D (Ashima Arts / Stefan Gustavson, MIT)
+vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+float snoise(vec2 v) {
+  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+  vec2 i = floor(v + dot(v, C.yy));
+  vec2 x0 = v - i + dot(i, C.xx);
+  vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  vec4 x12 = x0.xyxy + C.xxzz;
+  x12.xy -= i1;
+  i = mod(i, 289.0);
+  vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+  vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+  m = m * m; m = m * m;
+  vec3 x = 2.0 * fract(p * C.www) - 1.0;
+  vec3 h = abs(x) - 0.5;
+  vec3 ox = floor(x + 0.5);
+  vec3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+  vec3 g;
+  g.x = a0.x * x0.x + h.x * x0.y;
+  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+  return 130.0 * dot(m, g);
+}
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float well(vec2 q, vec2 c, float r) { vec2 d = q - c; return exp(-dot(d, d) / (r * r)); }
+
+float heightAt(vec2 p, float t) {
+  vec2 q = p / u_scale;
+  // Warp de una sola octava y baja frecuencia: deforma los anillos sin romperlos
+  q += u_warp * vec2(snoise(q * 0.55 + vec2(t * 0.040, 1.7)), snoise(q * 0.55 + vec2(4.3, -t * 0.035)));
+  float r = u_wellR;
+  vec2 c1 = vec2(-0.30, -0.55) + 0.16 * vec2(sin(t * 0.13), cos(t * 0.11));
+  vec2 c2 = vec2( 0.55,  0.05) + 0.18 * vec2(cos(t * 0.09 + 1.0), sin(t * 0.12));
+  vec2 c3 = vec2(-0.20,  0.95) + 0.20 * vec2(sin(t * 0.07 + 2.0), cos(t * 0.10 + 0.5));
+  // Solo cuencas (hundimientos): así los anillos nacen en el centro y salen hacia fuera, como en el clip
+  float h = -1.00 * well(q, c1, r) - 0.70 * well(q, c2, r * 0.85) - 0.55 * well(q, c3, r * 1.2);
+  float resp = 1.0 + u_breathe * sin(u_clock * 6.2831853 / u_breathePer);   // respiración
+  return h * u_depth * resp + u_tilt * (q.y * 0.8 + q.x * 0.25);
+}
+
+vec3 ramp(float x) {               // 5 paradas: c0 (fondo de cuenca) … c4 (cresta)
+  x = clamp(x, 0.0, 1.0) * 4.0;
+  vec3 c = mix(u_c0, u_c1, clamp(x, 0.0, 1.0));
+  c = mix(c, u_c2, clamp(x - 1.0, 0.0, 1.0));
+  c = mix(c, u_c3, clamp(x - 2.0, 0.0, 1.0));
+  return mix(c, u_c4, clamp(x - 3.0, 0.0, 1.0));
+}
+float tri(float x) {               // vaivén 0→1→0 por banda en coseno (sin aristas en cresta ni valle)
+  float v = 0.5 - 0.5 * cos(x * 6.2831853);
+  return mix(smoothstep(0.0, 1.0, v), v, u_soft);   // soft=1: coseno puro; menos: más contraste
+}
+
+void main() {
+  float minRes = min(u_res.x, u_res.y);
+  vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / minRes;
+  vec2 m = (u_mouse * u_res - 0.5 * u_res) / minRes;
+  float t = u_time;
+
+  // Onda al tocar (clip 06): crece despacio, rompe los anillos en manchas, se retira y deja
+  // rezagos amortiguados. Frente principal + ecos que salen detrás con retraso y menos fuerza.
+  float wave = 0.0; vec2 wdir = vec2(0.0);
+  if (u_ripple.z > 0.0 && u_ripple.z < u_ripDur) {
+    vec2 rc = (u_ripple.xy * u_res - 0.5 * u_res) / minRes;
+    float a = u_ripple.z;
+    float att = smoothstep(0.0, u_ripAttack, a); att *= att;                       // entrada lenta (ease-in)
+    float rel = 1.0 - smoothstep(u_ripAttack, u_ripDur, a); rel *= rel;            // salida larga (ease-out) → 0 exacto
+    vec2 dv = p - rc; float d = length(dv);
+    float wsum = 0.0, amp = 1.0;
+    for (int k = 0; k < 5; k++) {
+      if (float(k) > u_ripEchoes) break;
+      float ak = a - float(k) * u_ripLag;
+      if (ak > 0.0) {
+        float R = u_ripSpeed * ak;
+        float g = exp(-pow((d - R) * 2.6, 2.0));
+        wsum += amp * g * cos((d - R) * 6.0);
+      }
+      amp *= u_ripDecay;
+    }
+    // Crecida: abultamiento ancho que llena las cuencas (todo se vuelve cresta) y se extiende
+    float rad = 0.35 + u_ripSpeed * a;
+    float swell = u_ripSwell * exp(-d * d / (rad * rad));
+    wave = att * rel * (swell + u_ripAmp * wsum);
+    wdir = dv / (d + 0.05);
+  }
+  // Refracción: la onda desplaza el dominio (agua) y además levanta el relieve
+  vec2 pw = p - wdir * wave * 0.12;
+  pw += u_ripChop * abs(wave) * vec2(snoise(p * 1.7 + u_clock * 0.5), snoise(p * 1.7 - u_clock * 0.45)) * 0.1;
+  float h = heightAt(pw, t) + wave;
+
+  // Puntero (solo escritorio): un relieve suave que curva las líneas alrededor, sin empujones
+  vec2 dm = p - m;
+  h += u_react * 0.35 * exp(-dot(dm, dm) / 0.06);
+
+  float x = h * u_bands - u_clock * u_flow;   // flujo en tiempo real: anillos hacia fuera
+  vec3 col = vec3(ramp(tri(x + u_fringe)).r, ramp(tri(x)).g, ramp(tri(x - u_fringe)).b);
+
+  // Legibilidad: oscurece por encima de u_maskY (bandas abajo, como en el frame 14)
+  float y = gl_FragCoord.y / u_res.y;
+  float vis = mix(1.0 - u_mask, 1.0, smoothstep(u_maskY + 0.25, u_maskY - 0.25, y));
+  col = mix(u_bg, col, vis);
+
+  col += (hash12(gl_FragCoord.xy + fract(t)) - 0.5) * u_grain;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+export interface FondoParams {
+  scale: number; bands: number; warp: number; wellR: number; depth: number; tilt: number;
+  flow: number; speed: number; soft: number; fringe: number;
+  mask: number; maskY: number; grain: number;
+  react: number; ripAmp: number; ripAttack: number; ripDur: number; ripSpeed: number; ripEchoes: number;
+  ripLag: number; ripDecay: number; ripChop: number; ripSwell: number; breathe: number; breathePer: number; tactilMovil: boolean;
+  bg: string; c0: string; c1: string; c2: string; c3: string; c4: string;
+}
+
+export const FONDO_DEFAULTS: FondoParams = {
+  scale: 1.0, bands: 2.4, warp: 0.18, wellR: 0.75, depth: 1.4, tilt: 0.25,
+  flow: 0.22, speed: 0.25, soft: 1.0, fringe: 0.008, breathe: 0.05, breathePer: 6,
+  mask: 0.6, maskY: 0.5, grain: 0.01,
+  react: 0.35, ripAmp: 0.12, ripAttack: 1.6, ripDur: 4.5, ripSpeed: 0.4, ripEchoes: 2, ripLag: 0.6, ripDecay: 0.55, ripChop: 0.12,
+  ripSwell: 0.4, tactilMovil: false,
+  // Paleta del portfolio (--bg-0 #041416, --accent-3 #0d9488, --accent-2 #14b8a6, --accent #5eead4), apagada
+  bg: '#041416', c0: '#06191b', c1: '#0a2e30', c2: '#145651', c3: '#3f8f84', c4: '#8fc9bc',
+};
+
+/** '#rrggbb' → [r, g, b] en 0..1 */
+function rgb(hex: string): [number, number, number] {
+  const m = hex.trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return [0, 0, 0];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+}
+
+export interface FondoRender {
+  /** Cambia parámetros en caliente (los no dados se mantienen). */
+  set(p: Partial<FondoParams>): void;
+  /** Onda desde un punto en px de cliente (si el dispositivo lo permite). */
+  ripple(clientX: number, clientY: number): void;
+  /** Para el bucle y suelta los listeners. */
+  stop(): void;
+}
+
+/** Táctil sin hover: en móvil no hay reacción al puntero (y la onda solo si `tactilMovil`). */
+export const esTactil = () => typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+
+/**
+ * Pinta el fondo en `canvas` (WebGL 1, ~30 fps, DPR ≤ 1,5, pausa con la pestaña oculta).
+ * Devuelve null si no hay WebGL. `onLost` se llama si el contexto se pierde.
+ */
+export interface FondoOpciones {
+  /** true = no avanza ni repinta (p. ej. fuera del hero). */
+  pausa?: () => boolean;
+  /** Movimiento reducido: pinta un fotograma y no arranca el bucle. */
+  estatico?: boolean;
+  onLost?: () => void;
+}
+
+export function crearFondo(canvas: HTMLCanvasElement, inicial: FondoParams, op: FondoOpciones = {}): FondoRender | null {
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+  if (!gl) return null;
+  const compilar = (tipo: number, src: string) => {
+    const s = gl.createShader(tipo)!;
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('shader: ' + gl.getShaderInfoLog(s));
+    return s;
+  };
+  const prog = gl.createProgram()!;
+  try {
+    gl.attachShader(prog, compilar(gl.VERTEX_SHADER, FONDO_VERT));
+    gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FONDO_FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(prog));
+  } catch (e) {
+    console.warn('[fondo] WebGL no disponible', e);
+    return null;
+  }
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(prog, 'a_pos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  const U = (n: string) => gl.getUniformLocation(prog, n);
+
+  const tactil = esTactil();
+  let P: FondoParams = { ...inicial };
+  const aplicar = () => {
+    const f: (keyof FondoParams)[] = ['scale', 'bands', 'warp', 'wellR', 'depth', 'tilt', 'flow', 'soft', 'fringe', 'mask', 'maskY', 'grain', 'ripAttack', 'ripDur', 'ripSpeed', 'ripEchoes', 'ripLag', 'ripDecay', 'ripChop', 'ripSwell', 'breathe', 'breathePer'];
+    for (const k of f) gl.uniform1f(U('u_' + k), P[k] as number);
+    gl.uniform1f(U('u_ripAmp'), tactil && !P.tactilMovil ? 0 : P.ripAmp);
+    for (const k of ['bg', 'c0', 'c1', 'c2', 'c3', 'c4'] as const) gl.uniform3fv(U('u_' + k), rgb(P[k]));
+  };
+  aplicar();
+
+  const s = { t: Math.random() * 60, clock: 0, mx: 0.5, my: 0.3, tmx: 0.5, tmy: 0.3, react: 0, rip: { x: 0.5, y: 0.5, t0: -1e9 } };
+  let raf = 0, last = 0, W = 0, H = 0;
+  const pintar = () => {
+    const edad = (performance.now() - s.rip.t0) / 1000;   // mismo reloj que t0 (el de rAF puede ir desfasado)
+    gl.uniform1f(U('u_time'), s.t);
+    gl.uniform1f(U('u_clock'), s.clock);
+    gl.uniform2f(U('u_mouse'), s.mx, s.my);
+    gl.uniform1f(U('u_react'), s.react);
+    gl.uniform3f(U('u_ripple'), s.rip.x, s.rip.y, edad > 0 && edad < P.ripDur ? edad : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = canvas.clientWidth || window.innerWidth; H = canvas.clientHeight || window.innerHeight;
+    const escala = W * H * dpr * dpr > 2_000_000 ? 0.7 : 1;   // campo blando: no se nota y ahorra GPU
+    canvas.width = Math.max(1, Math.round(W * dpr * escala));
+    canvas.height = Math.max(1, Math.round(H * dpr * escala));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(U('u_res'), canvas.width, canvas.height);
+    pintar();
+  };
+  let dentro = false;
+  const loop = (now: number) => {
+    raf = requestAnimationFrame(loop);
+    if (document.hidden || op.pausa?.()) { last = now; return; }   // al volver, sin salto de dt
+    if (now - last < 1000 / 30) return;
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    s.t += dt * P.speed;
+    s.clock = (s.clock + dt) % 3600;   // acotado: evita perder precisión en float del shader
+    // Todo con suavizado exponencial: nada entra ni sale de golpe
+    const k = 1 - Math.exp(-dt * 3);
+    s.mx += (s.tmx - s.mx) * k; s.my += (s.tmy - s.my) * k;
+    s.react += ((dentro && !tactil ? P.react : 0) - s.react) * (1 - Math.exp(-dt * 1.5));
+    pintar();
+  };
+  const mover = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = canvas.getBoundingClientRect();
+    s.tmx = (e.clientX - r.left) / r.width; s.tmy = 1 - (e.clientY - r.top) / r.height; dentro = true;
+  };
+  const salir = () => { dentro = false; };
+  const perdido = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); op.onLost?.(); };
+
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+  if (!tactil && !op.estatico) {
+    window.addEventListener('pointermove', mover, { passive: true });
+    document.documentElement.addEventListener('pointerleave', salir);
+  }
+  canvas.addEventListener('webglcontextlost', perdido);
+  if (!op.estatico) raf = requestAnimationFrame(loop);
+
+  return {
+    set(p) { P = { ...P, ...p }; aplicar(); },
+    ripple(cx, cy) {
+      if (tactil && !P.tactilMovil) return;
+      const r = canvas.getBoundingClientRect();
+      // Una onda en curso no se corta: se ignoran toques hasta que esté en la cola (rezagos)
+      if ((performance.now() - s.rip.t0) / 1000 < P.ripDur * 0.7) return;
+      s.rip = { x: (cx - r.left) / r.width, y: 1 - (cy - r.top) / r.height, t0: performance.now() };
+    },
+    stop() {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', mover);
+      document.documentElement.removeEventListener('pointerleave', salir);
+      canvas.removeEventListener('webglcontextlost', perdido);
+    },
+  };
+}
