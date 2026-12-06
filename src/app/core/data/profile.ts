@@ -17,7 +17,7 @@ export const PROFILE = {
   availability: 'Ingeniero geoespacial · Abierto a prácticas y empleo',
   focus: [] as readonly string[],
   lead:
-    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, ahora metido de lleno en el Máster en Analítica de Negocio y Big Data de la Universidad de Alcalá. Construyo sistemas de datos de punta a punta, del dato en bruto al servicio desplegado, y los justifico como se justifica un negocio. Dos siguen en producción y se pueden abrir ahora mismo.',
+    'Ingeniero en Tecnologías de la Información Geoespacial por la UPM, cursando el Máster en Analítica de Negocio y Big Data en la Universidad de Alcalá. Sistemas de datos de punta a punta, del dato en bruto al servicio desplegado, justificados como se justifica un negocio. Dos de ellos siguen en producción y se pueden abrir ahora mismo.',
   description:
     'Ingeniero en Tecnologías de la Información Geoespacial (UPM), cursando el Máster en Analítica de Negocio y Big Data (UAH). Sistemas de datos completos con ETL, Machine Learning y Deep Learning, cloud y agentes de IA, con especialidad en datos geoespaciales.',
 } as const;
@@ -31,21 +31,21 @@ export const HERO_METRICS: readonly (Kpi & { source: string })[] = [
 
 export const ABOUT = {
   paragraphs: [
-    'Me interesan los proyectos con alcance, los que tienen detrás una oportunidad de negocio y no solo una buena métrica en validación. GradientEstate nació así. La información para valorar una vivienda existe y es pública, pero está repartida entre Catastro, el INE, el Ayuntamiento y los portales, y solo quien tiene herramientas propias la lee junta. Lo que busco con él es democratizar ese acceso.',
-    'Para llegar ahí cubro el sistema entero: la ETL y el modelo, la API y el frontend, y el servidor de Oracle Cloud donde todo corre con Docker, Nginx y systemd. Trabajo a diario con agentes de IA (Claude Code, Gemini CLI, OpenCode), orquestados con n8n y una pasarela LiteLLM que reparte el trabajo entre varios proveedores. Me quitan de encima la parte mecánica. Lo que no delego es el criterio: qué se predice, qué variable importa y si un resultado tiene sentido para el negocio.',
-    'La capa espacial la guardo con cariño. Es mi formación y un nicho donde todavía veo oportunidades, porque muchas decisiones dependen de dónde pasan las cosas. En lo que he hecho hasta ahora, una variable espacial bien construida ha aportado más a un modelo que afinar sus hiperparámetros, y es justo donde un agente genérico responde de forma genérica: hace falta conocer el dominio para saber qué pedirle y cuándo no fiarse.',
-    'Me gradué en la UPM y el TFG lo hice como prácticas en el IGN, dentro de la Cátedra IGN y CNIG. Busco prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio.',
+    'El foco está en proyectos con alcance, los que tienen detrás una oportunidad de negocio y no solo una buena métrica en validación. GradientEstate nació así. La información para valorar una vivienda existe y es pública, pero está repartida entre Catastro, el INE, el Ayuntamiento y los portales, y solo quien tiene herramientas propias la lee junta. El objetivo del proyecto es democratizar ese acceso.',
+    'Eso exige cubrir el sistema entero: la ETL y el modelo, la API y el frontend, y el servidor de Oracle Cloud donde todo corre con Docker, Nginx y systemd. El trabajo diario se apoya en agentes de IA (Claude Code, Gemini CLI, OpenCode), orquestados con n8n y una pasarela LiteLLM que reparte la carga entre varios proveedores. Los agentes resuelven la parte mecánica. El criterio no se delega: qué se predice, qué variable importa y si un resultado tiene sentido para el negocio.',
+    'La capa espacial es la especialidad de origen y un nicho con oportunidades todavía abiertas, porque muchas decisiones dependen de dónde pasan las cosas. Una variable espacial bien construida suele aportar más a un modelo que afinar sus hiperparámetros, y es justo donde un agente genérico responde de forma genérica: hace falta conocer el dominio para saber qué pedirle y cuándo no fiarse.',
+    'Graduado por la UPM, con el TFG realizado como prácticas en el IGN dentro de la Cátedra IGN y CNIG. Disponible para prácticas o un primer puesto en ingeniería de datos, ciencia de datos o analítica de negocio.',
   ],
-  quoteLabel: 'Cómo trabajo',
+  quoteLabel: 'Método',
   quote:
-    'Lo que más condiciona un modelo es el dataset: qué variables entran, cómo se tratan, cómo interactúan y qué aporta cada una a la variable objetivo. Es la parte que más tiempo me lleva y la que menos se ve en una demo.',
+    'Lo que más condiciona un modelo es el dataset: qué variables entran, cómo se tratan, cómo interactúan y qué aporta cada una a la variable objetivo. Es la parte que más tiempo consume y la que menos se ve en una demo.',
   sectors: ['Vivienda', 'Medio ambiente', 'Urbanismo', 'Agricultura', 'Demografía', 'Movilidad'],
 };
 
 /** Cómo justifico un sistema: los cuatro pilares del máster al nivel crítico, aplicados a GradientEstate. */
 export const PILARES = {
   lead:
-    'En el máster justificamos cada sistema sobre cuatro pilares, negocio, TIC, datos y análisis, y con una escala de madurez. Yo apunto al nivel crítico, el más exigente. Así queda aplicado a GradientEstate.',
+    'Cada sistema se justifica sobre cuatro pilares, negocio, TIC, datos y análisis, con la escala de madurez del Máster en Analítica de Negocio y Big Data. El listón es el nivel crítico, el más exigente. Así queda aplicado a GradientEstate.',
   items: [
     { title: 'Negocio', icon: 'users', text: 'Para quién existe: particulares que compran o venden sin acceso a una tasación, pequeños inversores que buscan barrio y reformas que salgan rentables, y la administración cuando analiza vivienda por zonas.' },
     { title: 'TIC', icon: 'server', text: 'Servicio en producción en Oracle Cloud, con FastAPI tras Nginx, React y MapLibre en el cliente y systemd para que se levante solo. Cada predicción tarda menos de 50 ms porque el contexto del edificio ya está calculado.' },
@@ -68,12 +68,12 @@ export const DOMAINS: readonly Domain[] = [
   {
     title: 'Sistemas y cloud',
     icon: 'server',
-    text: 'APIs con FastAPI, frontends en React con MapLibre o Leaflet y despliegue propio en Oracle Cloud con Docker, Nginx, Uvicorn y systemd. Lo que entreno acaba en un servicio que alguien puede abrir.',
+    text: 'APIs con FastAPI, frontends en React con MapLibre o Leaflet y despliegue propio en Oracle Cloud con Docker, Nginx, Uvicorn y systemd. Cada modelo acaba en un servicio que alguien puede abrir.',
   },
   {
     title: 'IA y agentes',
     icon: 'sparkles',
-    text: 'Agentes con LLM que programan, revisan y operan, orquestados con n8n y una pasarela LiteLLM con varios proveedores. Aceleran la parte mecánica; el criterio sigue siendo mío.',
+    text: 'Agentes con LLM que programan, revisan y operan, orquestados con n8n y una pasarela LiteLLM con varios proveedores. Aceleran la parte mecánica; el criterio sigue siendo humano.',
   },
   {
     title: 'GIS',
@@ -164,7 +164,7 @@ export const TIMELINE: readonly TimelineItem[] = [
     date: '2022 – 2026',
     title: 'Grado en Ingeniería en Tecnologías de la Información Geoespacial',
     org: 'Universidad Politécnica de Madrid',
-    text: 'SIG, infraestructuras de datos espaciales, Big Data, ingeniería de datos, programación y algoritmia aplicada a problemas geográficos. Fui delegado de 4º curso.',
+    text: 'SIG, infraestructuras de datos espaciales, Big Data, ingeniería de datos, programación y algoritmia aplicada a problemas geográficos. Delegado de 4º curso.',
     chips: ['Graduado', 'SIG', 'IDE', 'Big Data'],
   },
   {
@@ -185,11 +185,11 @@ export const SOFT_SKILLS = [
   {
     title: 'Versatilidad',
     img: 'img/icons/adaptabilidad.svg',
-    text: 'He aplicado lo mismo a vivienda, medio ambiente, urbanismo, agricultura y demografía.',
+    text: 'Los mismos métodos aplicados a vivienda, medio ambiente, urbanismo, agricultura y demografía.',
   },
   {
     title: 'Trabajo en equipo',
     img: 'img/icons/innovacion.svg',
-    text: 'Fui delegado de 4º curso en el Grado: hacía de enlace entre mis compañeros y el profesorado.',
+    text: 'Delegado de 4º curso en el Grado, como enlace entre el alumnado y el profesorado.',
   },
 ] as const;

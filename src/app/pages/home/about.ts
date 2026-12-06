@@ -11,7 +11,7 @@ import { Reveal, Spotlight } from '../../shared/motion/directives';
     <section class="section" id="perfil" aria-labelledby="perfil-title">
       <div class="container">
         <header class="section-head" appReveal>
-          <h2 class="section-title" id="perfil-title">Sobre mí</h2>
+          <h2 class="section-title" id="perfil-title">Perfil</h2>
         </header>
 
         <div class="about-grid">

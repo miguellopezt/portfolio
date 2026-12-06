@@ -61,7 +61,7 @@ import { ProjectGallery } from '../../shared/project-gallery';
             }
             @if (p.approach.length) {
               <section class="case-section">
-                <h2 appReveal>Cómo lo hice</h2>
+                <h2 appReveal>Cómo se construyó</h2>
                 <ol class="steps">
                   @for (s of p.approach; track s.title; let i = $index) {
                     <li class="step spot" appSpotlight appReveal [revealIndex]="i % 2">

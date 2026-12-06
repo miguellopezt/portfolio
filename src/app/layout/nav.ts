@@ -7,7 +7,7 @@ import { PROFILE } from '../core/data/profile';
 import { Icon } from '../shared/icon/icon';
 
 export const NAV_SECTIONS = [
-  { id: 'perfil', label: 'Sobre mí' },
+  { id: 'perfil', label: 'Perfil' },
   { id: 'proyectos', label: 'Proyectos' },
   { id: 'stack', label: 'Tecnologías' },
   { id: 'trayectoria', label: 'Formación' },

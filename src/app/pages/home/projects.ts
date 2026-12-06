@@ -16,7 +16,7 @@ import { ProjectGallery } from '../../shared/project-gallery';
       <div class="container">
         <header class="section-head" appReveal>
           <h2 class="section-title" id="proyectos-title">Proyectos</h2>
-          <p class="section-lead">Los tres en los que más horas he metido. Dos siguen en producción y se pueden probar; el tercero es mi TFG.</p>
+          <p class="section-lead">Los tres de mayor alcance. Dos siguen en producción y se pueden probar; el tercero es el TFG.</p>
         </header>
 
         <div class="projects">

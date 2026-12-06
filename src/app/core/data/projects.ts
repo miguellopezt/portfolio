@@ -12,7 +12,7 @@ export const PROJECTS: readonly Project[] = [
       'Inteligencia inmobiliaria abierta para Madrid: cruza más de 10 fuentes públicas por edificio, predice el precio con XGBoost en menos de 50 ms, simula reformas con su rentabilidad e incluye un asistente con LLM.',
     highlights: [
       'Una web para estimar el precio de una vivienda en Madrid. Eliges un edificio en el mapa, metes las características del piso y el modelo devuelve una valoración. También puedes simular una reforma y ver si sale rentable, o preguntar a un asistente con LLM que tiene los datos de ese edificio.',
-      'Lo difícil no fue el modelo, fue cruzar las fuentes. Catastro va por edificio, el INE por sección censal, el ruido y la contaminación por zonas del Ayuntamiento y los precios por barrio. Juntar <strong>más de 10 fuentes</strong> a nivel de edificio para sacar <strong>más de 30 variables</strong> me llevó bastante más que entrenar XGBoost. A cambio, como quedan precalculadas, cada predicción tarda menos de 50 ms.',
+      'Lo difícil no fue el modelo, fue cruzar las fuentes. Catastro va por edificio, el INE por sección censal, el ruido y la contaminación por zonas del Ayuntamiento y los precios por barrio. Juntar <strong>más de 10 fuentes</strong> a nivel de edificio para sacar <strong>más de 30 variables</strong> llevó bastante más que entrenar XGBoost. A cambio, como quedan precalculadas, cada predicción tarda menos de 50 ms.',
     ],
     kpis: [
       { value: '70K+', label: 'registros catastrales' },
@@ -31,7 +31,7 @@ export const PROJECTS: readonly Project[] = [
     ],
     context: [
       'El precio de un piso depende mucho de dónde está, pero ninguna fuente pública lo recoge junto a lo que lo explica. Catastro describe el edificio, el INE la renta de la zona, el Ayuntamiento el ruido y la contaminación y los portales inmobiliarios el precio, cada uno a una escala y en un formato distinto.',
-      'Lo que busco es democratizar el acceso a esa información: que un particular, un inversor pequeño o un técnico municipal puedan leer juntos datos que hoy solo cruza quien tiene herramientas propias. De ahí la web, donde se tasa un piso, se simula una reforma y se pregunta a un asistente que conoce el contexto del edificio.',
+      'El objetivo es democratizar el acceso a esa información: que un particular, un inversor pequeño o un técnico municipal puedan leer juntos datos que hoy solo cruza quien tiene herramientas propias. De ahí la web, donde se tasa un piso, se simula una reforma y se pregunta a un asistente que conoce el contexto del edificio.',
     ],
     approach: [
       { title: 'Recoger y unir los datos', text: 'Geometrías y atributos de Catastro (antigüedad, uso, calidad constructiva), precio por m² por barrio con scraping de portales, renta mediana por sección censal del INE, ruido nocturno y NO₂ del Ayuntamiento y estaciones de Metro y Cercanías.' },
@@ -64,7 +64,7 @@ export const PROJECTS: readonly Project[] = [
       'Mapa de la calidad del aire en España con datos en tiempo real de las comunidades autónomas y el MITECO, histórico, meteorología y predicción con LSTM por estación.',
     highlights: [
       'Un mapa de la calidad del aire en España. Lo que más trabajo dio fue lo menos vistoso: cada comunidad autónoma publica sus estaciones a su manera, con nombres de contaminantes distintos, frecuencias distintas y huecos sin avisar. Una <strong>ETL en Python</strong> lo descarga cada hora junto con los datos del MITECO, lo normaliza y calcula el índice de calidad del aire (AQI) de cada estación. Sin esa capa no habría mapa nacional.',
-      'Con esos datos entrené <strong>modelos LSTM</strong> que combinan contaminantes y meteorología para predecir el AQI. En la web (FastAPI, React y Leaflet) se puede bajar de España a provincia y municipio y ver el histórico, el tiempo y la predicción.',
+      'Con esos datos se entrenaron <strong>modelos LSTM</strong> que combinan contaminantes y meteorología para predecir el AQI. En la web (FastAPI, React y Leaflet) se puede bajar de España a provincia y municipio y ver el histórico, el tiempo y la predicción.',
     ],
     kpis: [
       { value: 'CC.AA. + MITECO', label: 'fuentes unificadas' },
@@ -106,9 +106,9 @@ export const PROJECTS: readonly Project[] = [
     icon: 'scan',
     featured: true,
     summary:
-      'Mi Trabajo Fin de Grado, hecho como prácticas en el IGN (Cátedra IGN y CNIG-UPM): detección automática de vehículos sobre la ortofoto del PNOA y estimación de hacia dónde apunta cada uno, con YOLO OBB seguido de una ResNet.',
+      'Trabajo Fin de Grado realizado como prácticas en el IGN (Cátedra IGN y CNIG-UPM): detección automática de vehículos sobre la ortofoto del PNOA y estimación de hacia dónde apunta cada uno, con YOLO OBB seguido de una ResNet.',
     highlights: [
-      'Mi Trabajo Fin de Grado, hecho como prácticas en el IGN dentro de la Cátedra IGN y CNIG-UPM. Lo que más me interesaba era automatizar la detección de objetos sobre un producto fotogramétrico como la ortofoto del PNOA, y que de cada vehículo saliera también hacia dónde apunta (su acimut).',
+      'Trabajo Fin de Grado realizado como prácticas en el IGN, dentro de la Cátedra IGN y CNIG-UPM. El reto era automatizar la detección de objetos sobre un producto fotogramétrico como la ortofoto del PNOA, y que de cada vehículo saliera también hacia dónde apunta (su acimut).',
       'Son dos redes en cadena. <strong>YOLO con cajas orientadas (OBB)</strong> detecta cada vehículo en teselas de 512×512 px; después una <strong>ResNet</strong> recibe el recorte y predice el ángulo como seno y coseno. Al final la orientación se ajusta con las detecciones vecinas y la dirección de la vía.',
     ],
     kpis: [
@@ -149,7 +149,7 @@ export const PROJECTS: readonly Project[] = [
       'Búsqueda de anomalías en la migración entre los 3.109 condados de EE. UU. de 2011 a 2022, comparando autoencoders, una Graph Neural Network, LSTM y XGBoost.',
     highlights: [
       'Migración entre los <strong>3.109 condados de EE. UU. de 2011 a 2022</strong>: 296.749 flujos sacados de los registros fiscales del IRS. El objetivo era encontrar los años y lugares en los que la migración se salió de lo esperable.',
-      'Comparé cuatro enfoques: <strong>autoencoders</strong>, un modelo gravitacional con <strong>Graph Neural Network</strong>, LSTM con ventanas de 3 años y XGBoost. Los modelos señalaron el huracán Harvey (2017) y la COVID-19, con 4,8 veces más anomalías en 2020.',
+      'Se compararon cuatro enfoques: <strong>autoencoders</strong>, un modelo gravitacional con <strong>Graph Neural Network</strong>, LSTM con ventanas de 3 años y XGBoost. Los modelos señalaron el huracán Harvey (2017) y la COVID-19, con 4,8 veces más anomalías en 2020.',
     ],
     kpis: [
       { value: '296.749', label: 'flujos analizados' },
